@@ -69,4 +69,14 @@ The automatic mode reads any short story and picks the settings, characters, voi
 
 ![Three different stories animated](docs/other-stories.png)
 
-It recognizes four kinds of places: a shop, café, bakery, bookstore or restaurant interior; a city street; a home with a desk; and a dreamy "reflection" scene for the closing thought. Characters are the same puppet style with different clothes, hair and voices. For full control (exact scenes, poses, props, polls), click **Turn into editable storyboard** in the dashboard and edit the JSON.
+The scenes follow the story, so you don't need to list the places. Write "walked into the hospital", "sat on a bench in the park", "boarded the train to the mountains" or "climbed up to the rooftop", and each scene is built to match.
+
+- **Places:** over 30 built-in places (park, forest, beach, lake, mountains, farm, desert, campsite, station, rooftop, castle, lighthouse, classroom, office, hospital, library, kitchen, bedroom, museum, chapel, theatre, airport, train, cave, shop, café, street, home…).
+- **Unknown places:** a place it doesn't know ("the abandoned factory", "the old mill") still gets a fitting indoor or outdoor scene with its name on it.
+- **Details:** details in a sentence are added to the scene ("a campfire on the beach"), and characters sit on benches, sofas and logs.
+- **Weather and time of day:** rain, snow, storms, fog and autumn leaves show up, and morning, evening and night change the light.
+- **Characters:** names, roles ("the keeper", "a robot", "the doctor") and titles ("Mr. Tan") become characters with their own voices. "He", "she" and "they" are worked out from context.
+
+![More stories, more places](docs/places.png)
+
+Characters use the same puppet style with different clothes, hair and voices. For full control (exact scenes, poses, props, polls), click **Turn into editable storyboard** in the dashboard and edit the JSON.

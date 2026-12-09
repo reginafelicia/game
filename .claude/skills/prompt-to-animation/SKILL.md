@@ -19,7 +19,7 @@ If you're unsure, pick story mode whenever the text has people doing things or t
 ## Story mode (animated storytelling)
 
 What viewers get:
-- Illustrated settings (antique or clock shop, menu-board shop, street, home desk, reflection space) with a time of day, a location card, ticking clocks, lamp glow and dust motes.
+- Illustrated settings for any place in the story. Four are hand-drawn (shop, street, home desk, reflection). A place composer builds over 30 more from layered parts: park, forest, beach, lake, mountains, farm, desert, campsite, station, rooftop, castle, lighthouse, classroom, office, hospital, library, kitchen, bedroom, museum, chapel, theatre, airport, train, cave and others. A place it doesn't know (such as "the abandoned factory") becomes a generic indoor or outdoor scene named after it. Details mentioned in a sentence are added to the scene (a campfire on the beach, a bench in the park), and weather shows as rain, snow, storm, fog or falling leaves. Each scene has a time of day, a location card, clickable details, lamp glow and dust motes.
 - Puppet characters that walk in, hold and hand over objects, sit at the desk, smile, laugh, think, look surprised, or hold their hands out. Their mouths move while they speak.
 - **Voices**: a narrator plus a separate voice for each character, with pitch and speed set by gender and age. Dialogue appears in speech bubbles, and narration appears as subtitles, word by word.
 - Cinematic camera zooms, scene transitions, a soundtrack that follows the mood, and sound effects (shop bell, ticking, heartbeat).
@@ -40,7 +40,7 @@ What viewers get:
    - A `poll` at the scene most relatable to the viewer, and an `ending` question that ties the moral back to the viewer.
    - Camera moves on emotional beats. Actions should match the verbs, for example walked in → `from`/`to`, bought or handed → `hold` events, placed → `addProp`, laughed → `pose:"laugh"`, noticed → `surprised` plus a zoom.
    - Lines without characters (we, you, maybe…) become `reflection` scenes.
-3. **Quick alternative:** pass the raw text and the page adapts it automatically. It detects characters such as "a man" or "the shopkeeper" (or names), works out who is speaking each quote, picks settings from places, sets poses from verbs, and adds montage, poll and ending. This is good for a fast draft. The storyboard is better for polish.
+3. **Quick alternative:** pass the raw text and the page adapts it automatically. It detects characters such as "a man" or "the shopkeeper" (or names), works out who is speaking each quote, picks the place from phrases such as "walked into the hospital", "at the station" or "on the beach" (inventing a scene for unknown places), adds weather and extra details, lets characters sit on any bench, sofa or log, sets poses from verbs, and adds montage, poll and ending. This is good for a fast draft. The storyboard is better for polish.
 4. **Build:**
    ```bash
    python3 .claude/skills/prompt-to-animation/scripts/build_story.py --story story.json --player -o out/story.html

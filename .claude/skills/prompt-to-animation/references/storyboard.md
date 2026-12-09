@@ -35,7 +35,9 @@ The stage is 1280×720 world units, and the floor is at `y = 592`. Characters ar
 
 ```jsonc
 {
-  "setting": "street|shop|home|reflection",
+  "setting": "park",                                // any place: see "Places" below
+  "weather": "rain|snow|storm|fog|leaves",           // optional; shown outdoors and through windows
+  "extra": ["campfire", "bench"],                   // optional extra details added to the place
   "tod": "morning|day|afternoon|evening|night",     // sky, window and wall lighting
   "card": "Location title|Subtitle line",           // film-style location card
   "mood": "joy|calm|sad|tense|neutral",             // soundtrack chord
@@ -62,6 +64,22 @@ The stage is 1280×720 world units, and the floor is at `y = 592`. Characters ar
   "sound": "bell", "door": 0
 }
 ```
+
+## Places
+
+`setting` can name any place. These are the built-in scenes:
+
+- **Hand-drawn:** `shop` (antique, clock or menu-board shop, café, bakery…), `street`, `home` (desk), `reflection` (closing thoughts).
+- **Outdoors:** `park`, `garden`, `forest`, `beach`, `lake`, `mountain`, `village`, `farm`, `desert`, `snow`, `camp`, `station`, `playground`, `cemetery`, `rooftop`, `bridge`, `castle`, `lighthouse`, `outside`.
+- **Indoors:** `classroom`, `office`, `hospital`, `library`, `kitchen`, `bedroom`, `living`, `museum`, `church`, `theater`, `airport`, `train`, `cave`, `room`.
+
+Any other name also works. `"setting": "old mill"` or `"setting": "spaceship"` becomes a generic outdoor scene (with a signpost) or indoor room (with a plaque) named after the place, judged from the word. To control it, describe the place at the top level:
+
+```jsonc
+"places": { "pirate ship": { "like": "beach", "label": "The pirate ship", "items": ["boat", "rocks"], "weather": "storm" } }
+```
+
+The fields are `like` (a built-in place to start from), `label`, `items`, `far` (background layers such as `sea`, `mountains`, `skyline`, `forestFar`, `hills`, `dunes`, `castle` or `lighthouse`), `ground` (`grass`, `sand`, `snow`, `dirt`, `rock`, `forest`, `platform`, `roof` or `bridge`), `wall`, `floor` (`wood`, `tile`, `carpet` or `stone`), `seat` (x position of a seat) and `weather`.
 
 Characters keep their position between scenes in the same setting. Give `x` again to move them, and they walk there. Back and next jumps rebuild the state for you.
 
