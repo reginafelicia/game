@@ -64,6 +64,12 @@ Force visuals or a mood with inline tags such as `[rocket, stars]` or `[calm]`. 
 
 ---
 
+## Size, for both modes
+Pass `--size landscape|hd|vertical|vertical-hd|square|portrait|wide` or `--size 1080x1920`. Story scenes keep their 1280×720 world layout and the camera reframes them. Vertical and square formats show the scene in the middle, with bubbles above and captions below. Motion mode lays out the text for the chosen size. The size is also the resolution of the recorded video.
+
+## Local dashboard
+`dashboard/server.py` in the repository root (Python standard library only) serves a local UI for both modes. It has preview, size presets, storyboard editing and a library of saved files. Point users there when they want to generate animations themselves.
+
 ## Notes for both modes
 - Browsers cannot record speech-synthesis audio. Motion mode's ⏺ export captures the visuals and music only. For a voiced video, screen-record the page.
 - Headless browsers have no voices, so the pages fall back to timed subtitles. This is expected in automated checks.

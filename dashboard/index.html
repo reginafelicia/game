@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animation Generator · Dashboard</title>
+<style>
+:root{--bg:#0e0c0b;--card:#17130f;--card2:#1e1914;--line:rgba(255,255,255,.1);--text:#f3efe6;--muted:#a49b8f;--a1:#e8a44a;--a2:#f3d28b;--blue:#7cc4f0;--red:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1100px 600px at 0% -10%,#3a2414 0,transparent 60%),radial-gradient(900px 600px at 110% 120%,#16233f 0,transparent 55%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(14,12,11,.85);backdrop-filter:blur(10px);z-index:5}
+header h1{font:700 19px Georgia,serif;margin:0}
+.dot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80}
+.dot.off{background:var(--red);box-shadow:0 0 10px var(--red)}
+.sp{flex:1}.muted{color:var(--muted)}
+.wrap{display:grid;grid-template-columns:minmax(360px,460px) 1fr;gap:18px;padding:18px 22px;align-items:start}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{font:700 15px system-ui;margin:0 0 12px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.3);padding:5px;border-radius:14px;margin-bottom:14px}
+.tab{border:0;background:transparent;color:var(--muted);padding:10px;border-radius:10px;font-weight:700;cursor:pointer;font-size:14px}
+.tab.on{background:linear-gradient(135deg,#f3d28b,#e8a44a);color:#1a1208}
+.seg{display:flex;gap:4px;background:rgba(0,0,0,.25);padding:4px;border-radius:10px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px;border-radius:7px;cursor:pointer;font-weight:600}
+.seg button.on{background:rgba(232,164,74,.25);color:var(--a2)}
+label.f{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:12px 0 5px}
+label.f span{float:right;text-transform:none;letter-spacing:0;color:var(--a2)}
+input[type=text],input[type=search],textarea,select{width:100%;background:rgba(0,0,0,.35);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--a1)}
+textarea{resize:vertical;min-height:220px;font:15px/1.55 Georgia,serif}
+textarea.code{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;min-height:300px;white-space:pre;tab-size:2}
+input[type=range]{width:100%;accent-color:var(--a1)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.checks label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);border-radius:999px;padding:5px 10px;cursor:pointer;font-size:12px}
+.chip:hover{border-color:var(--a1)}
+.btn{border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;font-size:15px;color:#1a1208;background:linear-gradient(135deg,#f3d28b,#e8a44a)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line)}
+.btn.sm{padding:7px 10px;font-size:13px;border-radius:9px}
+.btn:hover{filter:brightness(1.1)}.btn:disabled{opacity:.5;cursor:wait}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sizes button{border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--text);border-radius:10px;padding:8px 4px 6px;cursor:pointer;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.2}
+.sizes button i{display:block;height:26px;border:2px solid var(--muted);border-radius:3px}
+.sizes button small{font-weight:400;color:var(--muted);font-size:10px;text-align:center}
+.sizes button.on{border-color:var(--a1);background:rgba(232,164,74,.15)}.sizes button.on i{border-color:var(--a2)}
+.actions{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:16px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.hidden{display:none!important}
+.frame-wrap{position:relative;width:100%;aspect-ratio:16/9;max-height:75vh;margin:0 auto;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
+iframe{width:100%;height:100%;border:0;display:block;background:#000}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;padding:20px}
+.empty b{font:700 22px Georgia,serif;color:var(--a2)}
+.lib-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.lib-head input{max-width:280px}.lib-head select{width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25);display:flex;flex-direction:column}
+.thumb{height:92px;display:flex;align-items:center;justify-content:center;font:700 17px Georgia,serif;text-align:center;padding:10px;position:relative;cursor:pointer}
+.thumb.story{background:linear-gradient(135deg,#3b2618,#6b4425 60%,#e8a44a)}
+.thumb.motion{background:linear-gradient(135deg,#1a0033,#5b2a86 60%,#00b4ff)}
+.badge{position:absolute;top:8px;left:8px;font:700 10px system-ui;letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.45);padding:3px 7px;border-radius:999px}
+.meta{padding:9px 11px;font-size:12px;color:var(--muted)}
+.ibtns{display:flex;gap:4px;padding:0 8px 9px;flex-wrap:wrap}
+.ibtns button,.ibtns a{flex:1;min-width:0;text-align:center;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);border-radius:8px;padding:6px 4px;font-size:12px;cursor:pointer;text-decoration:none}
+.ibtns button:hover,.ibtns a:hover{border-color:var(--a1)}
+.ibtns .del:hover{border-color:var(--red);color:var(--red)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#2a1f16;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%)}.toast.err{border-color:var(--red)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:22px">🎬</span><h1>Animation Generator</h1><span class="muted">local dashboard</span>
+  <span class="sp"></span><span class="dot" id="srvDot" title="Server status"></span><span class="muted" id="srvTxt">connected</span>
+</header>
+<div class="wrap">
+  <!-- ===================== EDITOR ===================== -->
+  <section class="card">
+    <div class="tabs"><button class="tab on" data-mode="story">📖 Story</button><button class="tab" data-mode="motion">✨ Motion graphics</button></div>
+    <label class="f">Title</label>
+    <input type="text" id="title" placeholder="e.g. Where My Time Goes">
+    <label class="f">Size <span id="sizeV">1280 × 720</span></label>
+    <div class="sizes" id="sizes">
+      <button data-size="1280x720" class="on"><i style="aspect-ratio:16/9"></i>Landscape<small>16:9 · YouTube</small></button>
+      <button data-size="720x1280"><i style="aspect-ratio:9/16"></i>Vertical<small>9:16 · Reels, TikTok</small></button>
+      <button data-size="1080x1080"><i style="aspect-ratio:1/1"></i>Square<small>1:1 · Feed</small></button>
+      <button data-size="1080x1350"><i style="aspect-ratio:4/5"></i>Portrait<small>4:5 · Instagram</small></button>
+      <button data-size="custom"><i style="aspect-ratio:3/2;border-style:dashed"></i>Custom<small>any size</small></button>
+    </div>
+    <div class="row hidden" id="customSize"><div><input type="text" id="cw" value="1920" inputmode="numeric" placeholder="width"></div><div><input type="text" id="ch" value="1080" inputmode="numeric" placeholder="height"></div></div>
+    <div class="hint">The size is also the resolution of recorded videos. 1920×1080 or 1080×1920 gives sharper exports.</div>
+
+    <!-- story -->
+    <div id="storyPane">
+      <label class="f">Source</label>
+      <div class="seg"><button class="on" data-src="text">Story text (automatic)</button><button data-src="json">Storyboard JSON (full control)</button></div>
+      <div id="srcText">
+        <textarea id="storyText" placeholder="Paste your story. Use blank lines between beats, and put dialogue in “quotes”:&#10;&#10;A man walked into an antique shop and bought a clock.&#10;&#10;The shopkeeper asked, “Why do you need another one?”"></textarea>
+        <div class="hint"><span id="storyWords">0 words</span> · Characters, speakers, places and actions are detected automatically.</div>
+        <div class="chips"><button class="chip" id="exStoryText">📄 Insert example story</button><button class="chip" id="toJson">🧩 Turn into editable storyboard →</button></div>
+      </div>
+      <div id="srcJson" class="hidden">
+        <div class="tools">
+          <button class="btn ghost sm" id="exJson">Load example</button>
+          <button class="btn ghost sm" id="fmtJson">Format</button>
+          <button class="btn ghost sm" id="valJson">Check</button>
+          <button class="btn ghost sm" id="upJson">Upload .json</button>
+          <button class="btn ghost sm" id="dlJson">Download</button>
+          <input type="file" id="fileJson" accept=".json,application/json" class="hidden">
+        </div>
+        <textarea id="storyJson" class="code" spellcheck="false" placeholder='{ "title": "...", "characters": {...}, "scenes": [...] }'></textarea>
+        <div class="hint">Edit lines, poses, descriptions (<code>hotspots</code>), thoughts, polls and the ending. See <code>.claude/skills/prompt-to-animation/references/storyboard.md</code>.</div>
+      </div>
+      <label class="f">Speaking speed <span id="sRateV">1.00×</span></label>
+      <input type="range" id="sRate" min="0.7" max="1.4" step="0.05" value="1">
+      <div class="checks">
+        <label><input type="checkbox" id="sPlayer" checked> Viewer mode</label>
+        <label><input type="checkbox" id="sTap"> Tap between scenes</label>
+        <label><input type="checkbox" id="sVoices" checked> Voices on</label>
+        <label><input type="checkbox" id="sMusic" checked> Soundtrack on</label>
+      </div>
+    </div>
+
+    <!-- motion -->
+    <div id="motionPane" class="hidden">
+      <label class="f">Text</label>
+      <textarea id="motionText" placeholder="A pitch, poem or slogan. Each sentence becomes an animated scene. Force visuals with [rocket, stars] or a mood with [calm]."></textarea>
+      <div class="hint"><span id="motionWords">0 words</span></div>
+      <div class="chips" id="motionEx"></div>
+      <div class="row">
+        <div><label class="f">Theme</label><select id="mTheme"><option>auto</option><option>neon</option><option>sunset</option><option>ocean</option><option>pastel</option><option>mono</option></select></div>
+        <div><label class="f">Text motion</label><select id="mStyle"><option>auto</option><option>pop</option><option>rise</option><option>drop</option><option>zoom</option><option>spin</option><option>wave</option><option>glitch</option><option>typewriter</option></select></div>
+      </div>
+      <label class="f">Preferred voice</label>
+      <input type="text" id="mVoice" list="voiceList" placeholder="Leave empty for the default voice">
+      <datalist id="voiceList"></datalist>
+      <div class="row">
+        <div><label class="f">Speed <span id="mRateV">1.00×</span></label><input type="range" id="mRate" min="0.6" max="1.6" step="0.05" value="1"></div>
+        <div><label class="f">Pitch <span id="mPitchV">1.00</span></label><input type="range" id="mPitch" min="0.5" max="1.8" step="0.05" value="1"></div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="mPlayer" checked> Viewer mode</label>
+        <label><input type="checkbox" id="mNarr" checked> Narration on</label>
+        <label><input type="checkbox" id="mMusic" checked> Soundtrack on</label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="previewBtn">▶ Preview</button>
+      <button class="btn" id="saveBtn">💾 Generate &amp; save</button>
+    </div>
+    <div class="hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> preview · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · your draft is kept automatically.</div>
+  </section>
+
+  <!-- ===================== PREVIEW + LIBRARY ===================== -->
+  <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+    <section class="card">
+      <h2>👁 Preview <span class="sp"></span><span class="muted" id="prevLabel" style="font-weight:400;font-size:12px"></span>
+        <button class="btn ghost sm" id="openTab" title="Open preview in a new tab">↗ New tab</button>
+        <button class="btn ghost sm" id="fsPrev" title="Fullscreen">⛶</button></h2>
+      <div class="frame-wrap" id="frameWrap">
+        <iframe id="frame" allow="fullscreen; autoplay" title="Preview"></iframe>
+        <div class="empty" id="empty"><b>Nothing here yet</b>Write or paste something on the left, then press <b style="font:inherit;color:var(--a2)">▶ Preview</b>.</div>
+      </div>
+      <div class="hint">Click ▶ inside the preview to start. Voices come from your browser and operating system; Chrome and Edge offer the most.</div>
+    </section>
+    <section class="card">
+      <div class="lib-head"><h2 style="margin:0">📚 My library</h2><span class="muted" id="libCount"></span><span class="sp"></span>
+        <input type="search" id="libSearch" placeholder="Search titles…"><select id="libFilter"><option value="">All</option><option value="story">Stories</option><option value="motion">Motion</option></select></div>
+      <div class="grid" id="lib"></div>
+      <div class="hint" id="libEmpty">Saved animations appear here. Each one is a single .html file you can share or open offline.</div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let mode="story",source="text",lastHtml="",library=[],sizeSel="1280x720";
+const EX_STORY=`A man walked into an antique shop and bought a clock.
+
+The shopkeeper asked, “Why do you need another one? You already have a watch.”
+
+The man replied, “I want to see where my time goes.”
+
+The shopkeeper smiled.
+
+“Interesting. Most people buy clocks because they’re afraid of running out of time. You’re buying one because you’ve already lost track of it.”
+
+The man laughed.
+
+But the sentence followed him home.
+
+He placed the new clock on his desk.
+
+Every morning, he watched the seconds move while answering emails, attending meetings, scrolling through social media, and making plans for a future that never seemed to arrive.
+
+One evening, he noticed something strange.
+
+The clock hadn’t stolen a single second from him.
+
+He had given them away willingly.
+
+And perhaps that’s the most uncomfortable thing about time:
+
+We don’t usually lose our lives in dramatic moments.
+
+We lose them in perfectly ordinary days that we keep promising ourselves we’ll make different tomorrow.
+
+Maybe you don’t need more time. Maybe you need to stop spending your life on things you don’t even remember doing.`;
+const EX_MOTION={"🚀 Rocket dream":"A tiny rocket dreams of the stars. It waits through the long cold winter. Then one morning the sun rises, and the rocket launches! Now it dances across the galaxy, free at last.",
+  "💼 Product pitch":"Meet Nova, the smart assistant for your business. Never miss a deadline again. Grow your profit while you sleep. Launch today!",
+  "🌊 Calm":"Breathe in slowly. Let the ocean waves carry your thoughts away. The moon is quiet, and so are you.",
+  "⚡ Party":"Feel the beat! The music is electric, like lightning in the night. Dance until the sunrise!"};
+
+function toast(msg,err=false,ms=2600){const t=$("toast");t.textContent=msg;t.classList.toggle("err",err);t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),ms)}
+const words=s=>(s.trim().match(/\S+/g)||[]).length;
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+/* ---------- mode + source ---------- */
+const titles={story:null,motion:null};
+function setMode(m){if(m!==mode){titles[mode]=$("title").value;if(titles[m]!=null)$("title").value=titles[m];else if(m==="motion")$("title").value=""}mode=m;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));$("storyPane").classList.toggle("hidden",m!=="story");$("motionPane").classList.toggle("hidden",m!=="motion");saveDraft()}
+function setSource(s){source=s;document.querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on",b.dataset.src===s));$("srcText").classList.toggle("hidden",s!=="text");$("srcJson").classList.toggle("hidden",s!=="json");saveDraft()}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>setSource(b.dataset.src));
+
+/* ---------- size ---------- */
+function currentSize(){if(sizeSel!=="custom")return sizeSel.split("x").map(Number);const w=Math.round(+$("cw").value),h=Math.round(+$("ch").value);
+  if(!(w>=320&&w<=3840&&h>=320&&h<=3840))throw new Error("Custom size must be between 320 and 3840 pixels on each side.");return[w,h]}
+function setSize(sz){sizeSel=sz;document.querySelectorAll("#sizes button").forEach(b=>b.classList.toggle("on",b.dataset.size===sz));$("customSize").classList.toggle("hidden",sz!=="custom");showSize();saveDraft()}
+function showSize(){try{const[w,h]=currentSize();$("sizeV").textContent=`${w} × ${h}`}catch(e){$("sizeV").textContent="invalid size"}}
+function fitFrame(w,h){const fw=$("frameWrap");fw.style.aspectRatio=`${w} / ${h}`;fw.style.width=w<h?`min(100%, calc(75vh * ${(w/h).toFixed(4)}))`:"100%"}
+document.querySelectorAll("#sizes button").forEach(b=>b.onclick=()=>setSize(b.dataset.size));
+["cw","ch"].forEach(id=>$(id).addEventListener("input",showSize));
+/* ---------- collect form → request ---------- */
+function parseJsonBox(){const raw=$("storyJson").value.trim();if(!raw)throw new Error("The storyboard is empty. Load the example or convert your text first.");
+  let j;try{j=JSON.parse(raw)}catch(e){throw new Error("Storyboard JSON error: "+e.message)}
+  if(!Array.isArray(j.scenes)||!j.scenes.length)throw new Error("The storyboard needs a non-empty \"scenes\" array.");return j}
+function collect(){
+  const title=$("title").value.trim(),[width,height]=currentSize(),size=`${width}x${height}`;
+  if(mode==="story"){const cfg={title,size,mode:$("sPlayer").checked?"player":"studio",autoAdvance:!$("sTap").checked,rate:+$("sRate").value,music:$("sMusic").checked,narration:$("sVoices").checked};
+    if(source==="json"){const j=parseJsonBox();if(title)j.title=title;cfg.story=j}else{cfg.text=$("storyText").value.trim();if(!cfg.text)throw new Error("Paste a story first ✍️")}
+    return{mode,cfg}}
+  const text=$("motionText").value.trim();if(!text)throw new Error("Type some text first ✍️");
+  return{mode,cfg:{text,title,size,theme:$("mTheme").value,style:$("mStyle").value,voice:$("mVoice").value.trim(),rate:+$("mRate").value,pitch:+$("mPitch").value,
+    music:$("mMusic").checked,narration:$("mNarr").checked,mode:$("mPlayer").checked?"player":"studio"}}}
+
+async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){let m=r.statusText;try{m=(await r.json()).error||m}catch(e){}throw new Error(m)}return r}
+
+/* ---------- preview / save ---------- */
+function showHtml(html,label,size){lastHtml=html;if(size)fitFrame(...size);const f=$("frame");f.removeAttribute("src");f.srcdoc=html;$("empty").classList.add("hidden");$("prevLabel").textContent=label||""}
+async function preview(){let req;try{req=collect()}catch(e){return toast(e.message,true)}
+  const b=$("previewBtn");b.disabled=true;try{const html=await(await api("/api/render",req)).text();showHtml(html,"Unsaved preview",req.cfg.size.split("x").map(Number))}catch(e){toast(e.message,true)}finally{b.disabled=false}}
+async function save(){let req;try{req=collect()}catch(e){return toast(e.message,true)}
+  const b=$("saveBtn");b.disabled=true;try{const meta=await(await api("/api/generate",req)).json();toast(`💾 Saved “${meta.title}”`);await loadLibrary();openItem(meta.id)}catch(e){toast(e.message,true)}finally{b.disabled=false}}
+$("previewBtn").onclick=preview;$("saveBtn").onclick=save;
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();preview()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();save()}});
+$("openTab").onclick=()=>{if(!lastHtml&&!$("frame").getAttribute("src"))return toast("Preview something first");const src=$("frame").getAttribute("src");if(src&&!$("frame").hasAttribute("srcdoc"))return window.open(src,"_blank");window.open(URL.createObjectURL(new Blob([lastHtml],{type:"text/html"})),"_blank")};
+$("fsPrev").onclick=()=>$("frameWrap").requestFullscreen?.();
+
+/* ---------- storyboard tools ---------- */
+$("exStoryText").onclick=()=>{$("storyText").value=EX_STORY;if(!$("title").value)$("title").value="Where My Time Goes";upd();saveDraft()};
+$("exJson").onclick=async()=>{try{const r=await fetch("/api/example");const j=(await r.json()).storyboard;$("storyJson").value=JSON.stringify(j,null,2);$("title").value=j.title||"";saveDraft();toast("Loaded the hand-crafted clock storyboard")}catch(e){toast("Couldn’t load the example",true)}};
+$("fmtJson").onclick=()=>{try{$("storyJson").value=JSON.stringify(parseJsonBox(),null,2);toast("Formatted ✓")}catch(e){toast(e.message,true)}};
+$("valJson").onclick=()=>{try{const j=parseJsonBox();const chars=Object.keys(j.characters||{}),lines=j.scenes.reduce((n,s)=>n+(s.lines||[]).length,0);
+  const bad=j.scenes.flatMap((s,i)=>(s.lines||[]).filter(l=>typeof l==="object"&&l.who&&l.who!=="narrator"&&!chars.includes(l.who)).map(l=>`scene ${i+1}: unknown speaker “${l.who}”`));
+  bad.length?toast("⚠ "+bad.slice(0,2).join(" · "),true,4500):toast(`✓ ${j.scenes.length} scenes · ${chars.length} characters · ${lines} lines`)}catch(e){toast(e.message,true,4000)}};
+$("upJson").onclick=()=>$("fileJson").click();
+$("fileJson").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("storyJson").value=await f.text();e.target.value="";$("fmtJson").onclick();saveDraft()};
+$("dlJson").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("storyJson").value],{type:"application/json"}));a.download=(($("title").value||"storyboard").replace(/\W+/g,"-").toLowerCase())+".json";a.click()};
+// Convert text → storyboard using the story engine's own adapter (runs in a hidden frame)
+$("toJson").onclick=async()=>{const text=$("storyText").value.trim();if(!text)return toast("Paste a story first ✍️",true);
+  try{const html=await(await api("/api/render",{mode:"story",cfg:{text,title:$("title").value.trim(),narration:false,music:false}})).text();
+    const fr=document.createElement("iframe");fr.style.display="none";document.body.appendChild(fr);
+    fr.onload=()=>{try{const sb=fr.contentWindow.STORY.textToStory(text,$("title").value.trim()||undefined);$("storyJson").value=JSON.stringify(sb,null,2);if(!$("title").value)$("title").value=sb.title;
+      setSource("json");saveDraft();toast(`🧩 ${sb.scenes.length} scenes, ${Object.keys(sb.characters).length} characters. Now add descriptions, thoughts and polls!`,false,4000)}catch(e){toast("Conversion failed: "+e.message,true)}finally{fr.remove()}};
+    fr.srcdoc=html}catch(e){toast(e.message,true)}};
+
+/* ---------- library ---------- */
+async function loadLibrary(){try{const r=await fetch("/api/library");library=await r.json();setServer(true)}catch(e){setServer(false);return}renderLibrary()}
+function renderLibrary(){const q=$("libSearch").value.toLowerCase(),f=$("libFilter").value;const items=library.filter(m=>(!f||m.mode===f)&&(!q||m.title.toLowerCase().includes(q)));
+  $("libCount").textContent=library.length?`${library.length} saved`:"";$("libEmpty").classList.toggle("hidden",library.length>0);
+  $("lib").innerHTML=items.map(m=>`<div class="item"><div class="thumb ${m.mode}" data-open="${m.id}"><span class="badge">${m.mode==="story"?"📖 story":"✨ motion"}</span>${esc(m.title)}</div>
+    <div class="meta">${new Date(m.created*1000).toLocaleString()} · ${esc((m.cfg&&m.cfg.size||"1280x720").replace("x","×"))} · ${m.scenes} scenes · ${m.words} words · ${Math.round(m.size/1024)} KB</div>
+    <div class="ibtns"><button data-open="${m.id}">▶ Play</button><a href="/library/${m.id}.html" target="_blank" rel="noopener">↗ Open</a><button data-edit="${m.id}">✎ Edit</button><a href="/library/${m.id}.html?download=1">⬇</a><button class="del" data-del="${m.id}" title="Delete">🗑</button></div></div>`).join("")}
+function openItem(id){const m=library.find(x=>x.id===id);const f=$("frame");fitFrame(...((m&&m.cfg&&m.cfg.size)||"1280x720").split("x").map(Number));f.removeAttribute("srcdoc");f.src=`/library/${id}.html`;lastHtml="";$("empty").classList.add("hidden");$("prevLabel").textContent=m?`Saved: ${m.title}`:""}
+function editItem(id){const m=library.find(x=>x.id===id);if(!m)return;const c=m.cfg||{};setMode(m.mode);$("title").value=c.title||m.title||"";
+  const sz=c.size||"1280x720";if([...document.querySelectorAll("#sizes button")].some(b=>b.dataset.size===sz))setSize(sz);else{const[w,h]=sz.split("x");$("cw").value=w;$("ch").value=h;setSize("custom")}
+  if(m.mode==="story"){if(c.story){$("storyJson").value=JSON.stringify(c.story,null,2);setSource("json")}else{$("storyText").value=c.text||"";setSource("text")}
+    $("sPlayer").checked=c.mode==="player";$("sTap").checked=c.autoAdvance===false;$("sVoices").checked=c.narration!==false;$("sMusic").checked=c.music!==false;$("sRate").value=c.rate||1}
+  else{$("motionText").value=c.text||"";$("mTheme").value=c.theme||"auto";$("mStyle").value=c.style||"auto";$("mVoice").value=c.voice||"";$("mRate").value=c.rate||1;$("mPitch").value=c.pitch||1;
+    $("mPlayer").checked=c.mode==="player";$("mNarr").checked=c.narration!==false;$("mMusic").checked=c.music!==false}
+  upd();saveDraft();window.scrollTo({top:0,behavior:"smooth"});toast(`Loaded “${m.title}” into the editor. Save again to create a new version.`)}
+async function delItem(id){const m=library.find(x=>x.id===id);if(!confirm(`Delete “${m?.title||id}”? This removes the file from your library.`))return;
+  const r=await fetch(`/api/library/${id}`,{method:"DELETE"});if(r.ok){toast("Deleted");if($("frame").getAttribute("src")===`/library/${id}.html`){$("frame").removeAttribute("src");$("empty").classList.remove("hidden")}loadLibrary()}else toast("Couldn’t delete",true)}
+$("lib").onclick=e=>{const t=e.target.closest("[data-open],[data-edit],[data-del]");if(!t)return;if(t.dataset.open)openItem(t.dataset.open);else if(t.dataset.edit)editItem(t.dataset.edit);else if(t.dataset.del)delItem(t.dataset.del)};
+$("libSearch").oninput=renderLibrary;$("libFilter").onchange=renderLibrary;
+function setServer(ok){$("srvDot").classList.toggle("off",!ok);$("srvTxt").textContent=ok?"connected":"server stopped: run python3 dashboard/server.py"}
+setInterval(()=>fetch("/api/library",{method:"HEAD"}).then(()=>setServer(true)).catch(()=>setServer(false)),5000);
+
+/* ---------- misc UI ---------- */
+function upd(){$("storyWords").textContent=words($("storyText").value)+" words";$("motionWords").textContent=words($("motionText").value)+" words";
+  $("sRateV").textContent=(+$("sRate").value).toFixed(2)+"×";$("mRateV").textContent=(+$("mRate").value).toFixed(2)+"×";$("mPitchV").textContent=(+$("mPitch").value).toFixed(2)}
+document.querySelectorAll("input,textarea,select").forEach(el=>el.addEventListener("input",()=>{upd();saveDraft()}));
+for(const[k,v]of Object.entries(EX_MOTION)){const b=document.createElement("button");b.className="chip";b.textContent=k;b.onclick=()=>{$("motionText").value=v;if(!$("title").value.trim())$("title").value=k.replace(/^\S+\s/,"");upd();saveDraft()};$("motionEx").appendChild(b)}
+function fillVoices(){const vs=window.speechSynthesis?.getVoices()||[];$("voiceList").innerHTML=vs.map(v=>`<option value="${esc(v.name)}">${esc(v.lang)}</option>`).join("")}
+if(window.speechSynthesis){fillVoices();speechSynthesis.onvoiceschanged=fillVoices}
+/* drafts */
+const DRAFT_KEYS=["cw","ch","title","storyText","storyJson","motionText","mTheme","mStyle","mVoice","mRate","mPitch","sRate"],DRAFT_CHECKS=["sPlayer","sTap","sVoices","sMusic","mPlayer","mNarr","mMusic"];
+function saveDraft(){clearTimeout(saveDraft._t);saveDraft._t=setTimeout(()=>{titles[mode]=$("title").value;const d={mode,source,sizeSel,titles};DRAFT_KEYS.forEach(k=>d[k]=$(k).value);DRAFT_CHECKS.forEach(k=>d[k]=$(k).checked);try{localStorage.setItem("anim-dashboard-draft",JSON.stringify(d))}catch(e){}},300)}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem("anim-dashboard-draft")||"null");if(!d)return false;DRAFT_KEYS.forEach(k=>{if(d[k]!=null)$(k).value=d[k]});DRAFT_CHECKS.forEach(k=>{if(d[k]!=null)$(k).checked=d[k]});if(d.titles)Object.assign(titles,d.titles);mode=d.mode||"story";setMode(mode);setSource(d.source||"text");setSize(d.sizeSel||"1280x720");return true}catch(e){return false}}
+if(!loadDraft()){$("storyText").value=EX_STORY;$("title").value="Where My Time Goes";$("motionText").value=EX_MOTION["🚀 Rocket dream"]}
+upd();loadLibrary();
+</script>
+</body>
+</html>

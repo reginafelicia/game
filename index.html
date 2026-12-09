@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .ov-title{font-size:clamp(20px,3.4vw,44px);font-weight:800;letter-spacing:-.01em;text-shadow:0 6px 30px rgba(0,0,0,.6)}
 .bigplay{width:96px;height:96px;border-radius:50%;border:0;background:linear-gradient(135deg,#7c5cff,#00b4ff);color:#fff;font-size:36px;cursor:pointer;padding-left:8px;animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(124,92,255,.65)}70%{box-shadow:0 0 0 30px rgba(124,92,255,0)}100%{box-shadow:0 0 0 0 rgba(124,92,255,0)}}
-.controls{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;width:min(100%,calc((100vh - 120px)*16/9));margin:0 auto}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;width:min(100%,calc((100vh - 120px)*16/9));margin:0 auto}
 .ic{width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font-size:15px;display:grid;place-items:center}
 .ic:hover{border-color:var(--a2)}
 .ic.on{background:rgba(124,92,255,.32);border-color:var(--a1)}
@@ -139,7 +139,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 "use strict";
 /* ============================== CONFIG ============================== */
 const CFG = Object.assign({text:"",title:"",theme:"auto",style:"auto",voice:"",rate:1,pitch:1,volume:1,music:true,narration:true,mode:"studio"},
-  ({"text": "A tiny rocket dreams of the stars. It waits through the long cold winter. Then one morning the sun rises, and the rocket launches! Now it dances across the galaxy, free at last.", "title": "Prompt → Animation Studio", "theme": "auto", "style": "auto", "voice": "", "rate": 1.0, "pitch": 1.0, "music": true, "narration": true, "mode": "studio"}) || {});
+  ({"text": "A tiny rocket dreams of the stars. It waits through the long cold winter. Then one morning the sun rises, and the rocket launches! Now it dances across the galaxy, free at last.", "title": "Prompt → Animation Studio", "theme": "auto", "style": "auto", "voice": "", "rate": 1.0, "pitch": 1.0, "music": true, "narration": true, "mode": "studio", "width": 1280, "height": 720}) || {});
 (function readHash(){
   try{ const m=location.hash.match(/[#&]p=([^&]+)/); if(!m) return;
     const json=decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/"))));
@@ -207,7 +207,7 @@ const TRANSITIONS = ["circle","slide","zoom","fade","circle","slide"];
 const CHORDS = {joy:[261.63,329.63,392,523.25],calm:[174.61,220,261.63,329.63],sad:[220,261.63,329.63,440],energy:[164.81,246.94,329.63,493.88],neutral:[146.83,220,293.66,329.63]};
 
 /* ============================== HELPERS ============================== */
-const W=1280, H=720, FONT='"Poppins","Inter","Segoe UI",system-ui,-apple-system,sans-serif';
+const W=Math.round(Math.min(3840,Math.max(320,+CFG.width||1280))), H=Math.round(Math.min(3840,Math.max(320,+CFG.height||720))), FONT='"Poppins","Inter","Segoe UI",system-ui,-apple-system,sans-serif';
 const R=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -402,12 +402,12 @@ function makeScene(text,forced,moodOverride,index){
   layoutScene(sc);return sc;
 }
 function layoutScene(sc){
-  const n=sc.words.length;let size=Math.round(clamp(112-n*3,40,96)),lines;
-  const maxW=1080;
+  const n=sc.words.length,f=clamp(Math.min(W/1280,H/720)*1.25,.6,1.6),maxLines=H>W*1.1?7:H>W*.9?5:4;let size=Math.round(clamp(112-n*3,40,96)*f),lines;
+  const maxW=W*.84;
   for(;;){ctx.font=`800 ${size}px ${FONT}`;const sp=ctx.measureText(" ").width;lines=[[]];let lw=0;
     for(const w of sc.words){w.w=ctx.measureText(w.text).width;w.size=size;const need=(lines.at(-1).length?sp:0)+w.w;
       if(lw+need>maxW&&lines.at(-1).length){lines.push([w]);lw=w.w}else{lines.at(-1).push(w);lw+=need}}
-    if(lines.length<=4||size<=34)break;size-=4}
+    if(lines.length<=maxLines||size<=Math.round(30*f))break;size-=4}
   ctx.font=`800 ${size}px ${FONT}`;const sp=ctx.measureText(" ").width,lh=size*1.2,total=lines.length*lh;
   lines.forEach((ln,li)=>{const lw=ln.reduce((s,w)=>s+w.w,0)+sp*(ln.length-1);let x=W/2-lw/2;const y=H/2-total/2+li*lh+size*.86;
     for(const w of ln){w.x=x;w.y=y;x+=w.w+sp}});
@@ -640,6 +640,7 @@ function share(){const data={text:ui.prompt.value.trim(),theme:ui.theme.value,st
 
 function initUI(){
   document.body.classList.toggle("player",CFG.mode==="player");
+  {const ar=W/H,w=`min(100%, calc((100vh - 120px) * ${ar.toFixed(4)}))`;$("stage").style.aspectRatio=`${W} / ${H}`;$("stage").style.width=w;document.querySelector(".controls").style.width=ar<1?`max(${w}, min(100%, 520px))`:w}
   const ex=$("examples");for(const [name,txt] of Object.entries(EXAMPLES)){const b=document.createElement("button");b.className="chip";b.textContent=name;b.onclick=()=>{ui.prompt.value=txt;generate(true)};ex.appendChild(b)}
   ui.prompt.value=CFG.text||DEFAULT_TEXT;ui.theme.value=THEMES[CFG.theme]?CFG.theme:"auto";ui.style.value=CFG.style&&CFG.style!=="auto"?CFG.style:"auto";
   VOICE.rate=+CFG.rate||1;VOICE.pitch=+CFG.pitch||1;VOICE.volume=CFG.volume??1;VOICE.on=CFG.narration!==false;AUDIO.on=CFG.music!==false;

@@ -55,7 +55,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .stat b{display:block;font:700 20px Georgia,serif;color:var(--a2)}
 .bigplay{width:92px;height:92px;border-radius:50%;border:0;background:linear-gradient(135deg,#f3d28b,#e8a44a);color:#1a1208;font-size:34px;cursor:pointer;padding-left:8px;animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(232,164,74,.6)}70%{box-shadow:0 0 0 30px rgba(232,164,74,0)}100%{box-shadow:0 0 0 0 rgba(232,164,74,0)}}
-.controls{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;width:min(100%,calc((100vh - 110px)*16/9));margin:0 auto}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 10px;width:min(100%,calc((100vh - 110px)*16/9));margin:0 auto}
 .ic{width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font-size:15px;display:grid;place-items:center}
 .ic:hover{border-color:var(--a1)}.ic.on{background:rgba(232,164,74,.28);border-color:var(--a1)}
 .timeline{flex:1;display:flex;gap:3px;align-items:center;height:38px;min-width:60px}
@@ -178,8 +178,11 @@ const $=id=>document.getElementById(id);
 function toast(m,ms=2200){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),ms)}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
+// Output size (any aspect ratio). The story world stays 1280x720; the camera reframes it.
+const SW=Math.round(clamp(+CFG.width||1280,320,3840)),SH=Math.round(clamp(+CFG.height||720,320,3840));
+const KB=Math.min(Math.max(SW/W,SH/H),SW/760);   // base world→screen scale (fills the frame, keeps two characters visible)
 const cv=$("cv"),ctx=cv.getContext("2d"),DPR=Math.min(2,window.devicePixelRatio||1);
-cv.width=W*DPR;cv.height=H*DPR;
+cv.width=SW*DPR;cv.height=SH*DPR;
 const snap=document.createElement("canvas");snap.width=cv.width;snap.height=cv.height;const snapCtx=snap.getContext("2d");
 
 /* =====================================================================
@@ -632,7 +635,7 @@ function drawSeconds(c){c.save();c.globalCompositeOperation="lighter";c.font=`60
   for(const p of FX.seconds){c.fillStyle=`rgba(243,210,139,${p.life*.8})`;if(p.label)c.fillText("1s",p.x,p.y);else{c.beginPath();c.arc(p.x,p.y,2.6,0,7);c.fill()}}c.restore()}
 const DAYS=["MON","TUE","WED","THU","FRI","SAT","SUN"];
 function updatePages(dt,sc){if(sc.effects.includes("calendar")){env.pgAcc=(env.pgAcc||0)+dt;if(env.pgAcc>.55){env.pgAcc=0;const n=env.pgN=(env.pgN||0)+1;
-  FX.pages.push({x:R(900,1180),y:R(420,620),vx:-R(160,260),vy:-R(60,140),r:R(-.3,.3),vr:R(-1,1),life:1,d:DAYS[n%7],n:(n%28)+1})}}
+  FX.pages.push({x:R(SW*.7,SW*.92),y:R(SH*.58,SH*.86),vx:-R(160,260),vy:-R(60,140),r:R(-.3,.3),vr:R(-1,1),life:1,d:DAYS[n%7],n:(n%28)+1})}}
   for(const p of FX.pages){p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;p.life-=dt*.28}FX.pages=FX.pages.filter(p=>p.life>0)}
 function drawPages(c){for(const p of FX.pages){c.save();c.translate(p.x,p.y);c.rotate(p.r);c.globalAlpha=p.life*.85;c.fillStyle="#f6efe2";rrect(c,-40,-48,80,96,6);c.fill();c.fillStyle="#b83a3a";c.fillRect(-40,-48,80,22);
   c.fillStyle="#fff";c.font=`700 13px ${FONT}`;c.textAlign="center";c.textBaseline="middle";c.fillText(p.d,0,-37);c.fillStyle="#2a1d14";c.font=`700 38px ${SERIF}`;c.fillText(p.n,0,12);c.restore()}}
@@ -763,13 +766,22 @@ function prevScene(){enterScene(Math.max(0,PB.si-1),{jump:true})}
 /* =====================================================================
    RENDER
    ===================================================================== */
-function worldToScreen(x,y){return[(x-cam.x)*cam.z+W/2,(y-cam.y)*cam.z+H/2]}
-function screenToWorld(x,y){return[(x-W/2)/cam.z+cam.x,(y-H/2)/cam.z+cam.y]}
-function clampCam(){const hw=W/2/cam.z,hh=H/2/cam.z;cam.x=clamp(cam.x,hw,W-hw);cam.y=clamp(cam.y,hh,H-hh)}
+const Z=()=>KB*cam.z;
+function worldToScreen(x,y){return[(x-cam.x)*Z()+SW/2,(y-cam.y)*Z()+SH/2]}
+function screenToWorld(x,y){return[(x-SW/2)/Z()+cam.x,(y-SH/2)/Z()+cam.y]}
+function clampCam(){const hw=SW/2/Z(),hh=SH/2/Z();cam.x=hw*2>=W?W/2:clamp(cam.x,hw,W-hw);cam.y=hh*2>=H?H/2:clamp(cam.y,hh,H-hh)}
+function extColors(sc){const tod=todNow();return{street:[tod.sky[0],"#3e3a35"],shop:["#2a1a0f","#3a2414"],home:[mix(tod.wall,"#141420",.45),"#3a2a1c"],reflection:["#0c0a14","#241a2e"]}[sc.setting]||["#000","#000"]}
+function drawExtension(sc){ // fills the frame outside the world band (vertical / square formats)
+  const[x0,y0]=worldToScreen(0,0),[x1,y1]=worldToScreen(W,H);if(x0<=0&&y0<=0&&x1>=SW&&y1>=SH)return;const[top,bot]=extColors(sc);
+  const g=ctx.createLinearGradient(0,0,0,SH);g.addColorStop(0,shade(top,-.35));g.addColorStop(Math.max(0,y0/SH),top);g.addColorStop(Math.min(1,y1/SH),bot);g.addColorStop(1,shade(bot,-.5));ctx.fillStyle=g;ctx.fillRect(0,0,SW,SH)}
+function blendExtension(sc){const[x0,y0]=worldToScreen(0,0),[,y1]=worldToScreen(W,H);if(y0<=0&&y1>=SH)return;const[top,bot]=extColors(sc),f=40;
+  if(y0>0){const g=ctx.createLinearGradient(0,y0,0,y0+f);g.addColorStop(0,top);g.addColorStop(1,hexA(top,0));ctx.fillStyle=g;ctx.fillRect(0,y0-1,SW,f+1)}
+  if(y1<SH){const g=ctx.createLinearGradient(0,y1-f,0,y1);g.addColorStop(0,hexA(bot,0));g.addColorStop(1,bot);ctx.fillStyle=g;ctx.fillRect(0,y1-f,SW,f+1)}}
 function render(){
-  ctx.setTransform(DPR,0,0,DPR,0,0);const sc=curScene();if(!sc){ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);return}
+  ctx.setTransform(DPR,0,0,DPR,0,0);const sc=curScene();if(!sc){ctx.fillStyle="#000";ctx.fillRect(0,0,SW,SH);return}
   const t=globalT,speaking=speakingWho();clampCam();
-  ctx.save();ctx.translate(W/2,H/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
+  drawExtension(sc);
+  ctx.save();ctx.translate(SW/2,SH/2);ctx.scale(Z(),Z());ctx.translate(-cam.x,-cam.y);ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
   const S=SETTINGS[sc.setting]||SETTINGS.street;S.back(ctx,t);
   const vis=Object.values(chars).filter(c=>c.visible);
   for(const ch of vis.filter(c=>c.behind))drawCharacter(ctx,ch,t,speaking===ch.def.id);
@@ -779,28 +791,28 @@ function render(){
   for(const cd of FX.cards)drawCard(ctx,cd,t);
   drawFollowText(ctx,t,sc);drawSeconds(ctx);
   if(sc.setting==="shop"||sc.setting==="home"){ctx.save();ctx.globalCompositeOperation="lighter";for(const m of FX.motes){ctx.fillStyle=`rgba(255,225,170,${.12+.1*Math.sin(t+m.p)})`;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.fill()}ctx.restore()}
-  ctx.restore();
+  ctx.restore();blendExtension(sc);
   // screen-space layers
   if(sc.setting==="reflection")drawPages(ctx);
-  if(env.timelapse){ctx.fillStyle=`rgba(10,10,30,${(1-todNow().light)*.25})`;ctx.fillRect(0,0,W,H)}
-  const vg=ctx.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.95),dark=env.strange?.55+.15*Math.sin(t*3.1):.35;
-  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,`rgba(0,0,0,${dark})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  if(env.timelapse){ctx.fillStyle=`rgba(10,10,30,${(1-todNow().light)*.25})`;ctx.fillRect(0,0,SW,SH)}
+  const vd=Math.max(SW,SH)*.56,vg=ctx.createRadialGradient(SW/2,SH/2,vd*.35,SW/2,SH/2,vd*.95),dark=env.strange?.55+.15*Math.sin(t*3.1):.35;
+  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,`rgba(0,0,0,${dark})`);ctx.fillStyle=vg;ctx.fillRect(0,0,SW,SH);
   drawTransition();
   drawHotspots(sc,t);
   drawBubbleOrCaption(sc,t,speaking);
   drawThought(t);
   drawCardTitle(t);
   for(const p of FX.parts){ctx.fillStyle=hexA(p.c,p.life);ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life+.5,0,7);ctx.fill()}
-  if(PB.phase==="wait"){const a=.6+.4*Math.sin(t*4);ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#f3d28b";ctx.font=`700 22px ${FONT}`;ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText("Tap to continue  ▶",W-36,H-150);ctx.restore()}
-  ctx.fillStyle="#000";ctx.fillRect(0,0,W,22);ctx.fillRect(0,H-14,W,14);
+  if(PB.phase==="wait"){const a=.6+.4*Math.sin(t*4);ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#f3d28b";ctx.font=`700 22px ${FONT}`;ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText("Tap to continue  ▶",SW-36,SH-150);ctx.restore()}
+  ctx.fillStyle="#000";ctx.fillRect(0,0,SW,22);ctx.fillRect(0,SH-14,SW,14);
 }
 function drawTransition(){if(!trans)return;const p=(globalT-trans.start)/(trans.type==="dip"?1:1.1);if(p>=1){trans=null;return}
-  ctx.save();if(trans.type==="dip"){if(p<.5){ctx.drawImage(snap,0,0,W,H);ctx.fillStyle=`rgba(0,0,0,${p*2})`;ctx.fillRect(0,0,W,H)}else{ctx.fillStyle=`rgba(0,0,0,${(1-p)*2})`;ctx.fillRect(0,0,W,H)}}
-  else{ctx.globalAlpha=1-easeInOut(p);ctx.drawImage(snap,0,0,W,H)}ctx.restore()}
+  ctx.save();if(trans.type==="dip"){if(p<.5){ctx.drawImage(snap,0,0,SW,SH);ctx.fillStyle=`rgba(0,0,0,${p*2})`;ctx.fillRect(0,0,SW,SH)}else{ctx.fillStyle=`rgba(0,0,0,${(1-p)*2})`;ctx.fillRect(0,0,SW,SH)}}
+  else{ctx.globalAlpha=1-easeInOut(p);ctx.drawImage(snap,0,0,SW,SH)}ctx.restore()}
 function allHotspots(sc){return[...settingHotspots(sc),...sc.hotspots]}
 function drawHotspots(sc,t){
   if(!PB.started)return;
-  for(const h of allHotspots(sc)){const[sx,sy]=worldToScreen(h.x,h.y);if(sx<0||sx>W||sy<0||sy>H)continue;const found=discovered.has(h.id),hov=hoverTarget?.hotspot===h;
+  for(const h of allHotspots(sc)){const[sx,sy]=worldToScreen(h.x,h.y);if(sx<0||sx>SW||sy<0||sy>SH)continue;const found=discovered.has(h.id),hov=hoverTarget?.hotspot===h;
     const pr=(t*1.2+h.x*.01)%1;ctx.save();
     if(!found){ctx.strokeStyle=`rgba(243,210,139,${.7*(1-pr)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,10+pr*26,0,7);ctx.stroke()}
     ctx.fillStyle=found?"rgba(243,210,139,.45)":"rgba(243,210,139,.95)";ctx.beginPath();ctx.arc(sx,sy,hov?10:7,0,7);ctx.fill();
@@ -819,20 +831,20 @@ function drawWordsBlock(lay,cx,top,lh,opts){
 function drawBubbleOrCaption(sc,t,speaking){
   const l=curLine();if(!l||!CFG.subtitles&&sc.setting!=="reflection")return;
   if(sc.setting==="reflection"&&l.who==="narrator"){
-    const font=`700 50px ${SERIF}`;const lay=l._layR||(l._layR=layoutWords(l.words,font,1040));ctx.font=font;ctx.textBaseline="alphabetic";ctx.textAlign="left";
-    ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=20;const lh=66,top=H/2-(lay.lines.length*lh)/2+46;drawWordsBlock(lay,W/2,top,lh,{col:"#f6efe2",hi:"#f3d28b",rise:true});ctx.shadowBlur=0;return}
+    const fs=Math.round(clamp(SW/15,30,52)),font=`700 ${fs}px ${SERIF}`;const lay=l._layR||(l._layR=layoutWords(l.words,font,SW-140));ctx.font=font;ctx.textBaseline="alphabetic";ctx.textAlign="left";
+    ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=20;const lh=Math.round(fs*1.32),top=SH/2-(lay.lines.length*lh)/2+fs*.9;drawWordsBlock(lay,SW/2,top,lh,{col:"#f6efe2",hi:"#f3d28b",rise:true});ctx.shadowBlur=0;return}
   if(!CFG.subtitles)return;
   const ch=chars[l.who];
   if(l.who==="narrator"||!ch||!ch.visible){
-    const font=`500 28px ${SERIF}`;const lay=l._layC||(l._layC=layoutWords(l.words,font,1000));const lh=38,hgt=lay.lines.length*lh+26;
-    const g=ctx.createLinearGradient(0,H-hgt-50,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.35,"rgba(0,0,0,.6)");g.addColorStop(1,"rgba(0,0,0,.8)");ctx.fillStyle=g;ctx.fillRect(0,H-hgt-50,W,hgt+50);
+    const font=`500 28px ${SERIF}`;const lay=l._layC||(l._layC=layoutWords(l.words,font,Math.min(1000,SW-70)));const lh=38,hgt=lay.lines.length*lh+26;
+    const g=ctx.createLinearGradient(0,SH-hgt-50,0,SH);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.35,"rgba(0,0,0,.6)");g.addColorStop(1,"rgba(0,0,0,.8)");ctx.fillStyle=g;ctx.fillRect(0,SH-hgt-50,SW,hgt+50);
     ctx.font=font;ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    if(ch){ctx.fillStyle=ch.def.color;ctx.font=`700 16px ${FONT}`;ctx.textAlign="center";ctx.fillText(ch.def.name.toUpperCase(),W/2,H-hgt-6);ctx.font=font;ctx.textAlign="left"}
-    drawWordsBlock(lay,W/2,H-hgt+20,lh,{col:"#f6efe2",hi:"#f3d28b",ghost:.18});return}
+    if(ch){ctx.fillStyle=ch.def.color;ctx.font=`700 16px ${FONT}`;ctx.textAlign="center";ctx.fillText(ch.def.name.toUpperCase(),SW/2,SH-hgt-6);ctx.font=font;ctx.textAlign="left"}
+    drawWordsBlock(lay,SW/2,SH-hgt+20,lh,{col:"#f6efe2",hi:"#f3d28b",ghost:.18});return}
   // speech bubble above the speaker
-  const font=`600 23px ${FONT}`;const lay=l._layB||(l._layB=layoutWords(l.words,font,380));const bw=Math.max(...lay.widths)+40,lh=31,bh=lay.lines.length*lh+26;
+  const font=`600 23px ${FONT}`;const lay=l._layB||(l._layB=layoutWords(l.words,font,Math.min(380,SW-90)));const bw=Math.max(...lay.widths)+40,lh=31,bh=lay.lines.length*lh+26;
   const headY=FLOOR-(ch.seated?220:292)*ch.scale;let[hx,hy]=worldToScreen(ch.x+ch.face*10,headY);
-  let bx=clamp(hx-bw/2+ch.face*60,20,W-bw-20),by=clamp(hy-bh-70,30,H-bh-180);
+  let bx=clamp(hx-bw/2+ch.face*60,20,SW-bw-20),by=clamp(hy-bh-70,30,SH-bh-180);
   const pop=clamp((PB.t-(l.words[0].shownAt??PB.t))/.25,0,1);ctx.save();ctx.translate(bx+bw/2,by+bh);ctx.scale(easeOutBack(pop),easeOutBack(pop));ctx.translate(-(bx+bw/2),-(by+bh));
   ctx.fillStyle="rgba(0,0,0,.3)";rrect(ctx,bx+4,by+6,bw,bh,18);ctx.fill();
   ctx.fillStyle="#fffaf0";rrect(ctx,bx,by,bw,bh,18);ctx.fill();
@@ -844,8 +856,8 @@ function drawBubbleOrCaption(sc,t,speaking){
 function showThought(ch,text){thoughtBubble={ch,text,at:globalT};AUDIO.chime(2)}
 function drawThought(t){const tb=thoughtBubble;if(!tb)return;const age=t-tb.at;if(age>4.5){thoughtBubble=null;return}const ch=tb.ch;
   const a=Math.min(1,age*4,(4.5-age)*2);const[hx,hy]=worldToScreen(ch.x,FLOOR-(ch.seated?230:300)*ch.scale);
-  ctx.save();ctx.globalAlpha=a;ctx.font=`italic 21px ${SERIF}`;const lay=layoutWords(tb.text.split(" ").map(s=>({text:s,shownAt:-99})),ctx.font,320);
-  const bw=Math.max(...lay.widths)+44,bh=lay.lines.length*28+30,bx=clamp(hx-bw/2-ch.face*40,20,W-bw-20),by=clamp(hy-bh-80,30,H-bh-60);
+  ctx.save();ctx.globalAlpha=a;ctx.font=`italic 21px ${SERIF}`;const lay=layoutWords(tb.text.split(" ").map(s=>({text:s,shownAt:-99})),ctx.font,Math.min(320,SW-110));
+  const bw=Math.max(...lay.widths)+44,bh=lay.lines.length*28+30,bx=clamp(hx-bw/2-ch.face*40,20,SW-bw-20),by=clamp(hy-bh-80,30,SH-bh-60);
   ctx.fillStyle="rgba(255,255,255,.95)";for(let i=0;i<10;i++){const ang=i/10*Math.PI*2;ctx.beginPath();ctx.ellipse(bx+bw/2+Math.cos(ang)*bw*.42,by+bh/2+Math.sin(ang)*bh*.38,bw*.22,bh*.3,0,0,7);ctx.fill()}
   rrect(ctx,bx+10,by+8,bw-20,bh-16,20);ctx.fill();
   for(const[k,r]of[[1,8],[2,5]]){ctx.beginPath();ctx.arc(lerp(bx+bw/2,hx,k/3),lerp(by+bh,hy,k/3)+8,r,0,7);ctx.fill()}
@@ -858,7 +870,7 @@ function drawCardTitle(t){const age=t-cardAt;if(age>4.2||!cardText)return;const 
 /* =====================================================================
    INTERACTION
    ===================================================================== */
-function toLocal(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+function toLocal(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*SW,(e.clientY-r.top)/r.height*SH]}
 function hitTest(sx,sy){const sc=curScene();if(!sc||!PB.started)return null;
   for(const h of allHotspots(sc)){const[hx,hy]=worldToScreen(h.x,h.y);if(Math.hypot(sx-hx,sy-hy)<26)return{hotspot:h}}
   if(sc.setting!=="reflection"){const[wx,wy]=screenToWorld(sx,sy);for(const ch of Object.values(chars)){if(!ch.visible)continue;const top=FLOOR-(ch.seated?250:310)*ch.scale;
@@ -1055,6 +1067,7 @@ $("applyJson").onclick=()=>{try{loadStory(JSON.parse($("jsonBox").value));toast(
 $("dlJson").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("jsonBox").value],{type:"application/json"}));a.download="storyboard.json";a.click()};
 
 document.body.classList.toggle("player",CFG.mode==="player");
+(function sizeStage(){const ar=SW/SH,w=`min(100%, calc((100vh - 110px) * ${ar.toFixed(4)}))`;$("stage").style.aspectRatio=`${SW} / ${SH}`;$("stage").style.width=w;document.querySelector(".controls").style.width=ar<1?`max(${w}, min(100%, 460px))`:w})();
 VOICE.on=CFG.narration!==false;AUDIO.on=CFG.music!==false;VOICE.rate=+CFG.rate||1;$("rate").value=VOICE.rate;$("rateV").textContent=VOICE.rate.toFixed(2)+"×";
 const initialText=CFG.text||SAMPLE_TEXT;$("storyText").value=CFG.story?"":initialText;$("wc").textContent=initialText.split(/\s+/).length+" words";
 loadStory(CFG.story||textToStory(initialText,CFG.title));

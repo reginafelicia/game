@@ -13,6 +13,26 @@ A Claude Code skill that turns prompt text into **interactive, narrated animatio
 - 🖱 Interactive: click or drag for particle bursts, click words, mouse parallax, timeline and scene jumping
 - ⏺ Export to `.webm`, share links, fullscreen
 
+## 🖥 Local dashboard: generate on your own
+
+Run the generator on your own computer, with no Claude, no internet and no accounts. All you need is **Python 3** (already installed on macOS and Linux; on Windows, get it from python.org).
+
+1. Download this repository (**Code → Download ZIP**, or `git clone`) and unzip it.
+2. Start the dashboard:
+   - **Windows:** double-click `dashboard/start-dashboard.bat`
+   - **macOS:** double-click `dashboard/start-dashboard.command` (the first time, right-click → Open)
+   - **Any OS:** run `python3 dashboard/server.py` in a terminal
+3. Your browser opens **http://localhost:8765**. Write or paste, pick a mode and a size, then press **▶ Preview** or **💾 Generate & save**.
+
+What you can do in the dashboard:
+- **📖 Story mode**: paste a story and it is adapted automatically. Press *Turn into editable storyboard* to fine-tune scenes, descriptions, character thoughts, polls and the ending as JSON, or load the hand-crafted clock storyboard as a starting point.
+- **✨ Motion mode**: kinetic typography with motion graphics, themes, text styles, voice, speed and pitch.
+- **Sizes**: Landscape 16:9, Vertical 9:16 (Reels, TikTok, Shorts), Square 1:1, Portrait 4:5, or any custom size from 320 to 3840 px. The size is also the resolution of recorded videos.
+- **Library**: every saved animation is a standalone `.html` file in `dashboard/library/`. You can play, open, edit again, download or delete it, and the files work offline or when shared with anyone.
+- Your draft is saved automatically. Shortcuts: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to preview, <kbd>Ctrl</kbd>+<kbd>S</kbd> to save.
+
+**Voices** use your browser's built-in speech engine, the same as in the generated files, so there's nothing to install. Chrome and Edge offer the most voices, and some of the most natural-sounding ones (such as "Google …" or "… Online (Natural)") need an internet connection. The dashboard only listens on your own computer (`127.0.0.1`), so nobody else on the network can reach it.
+
 ## Try it
 - **`story.html`**: *Where My Time Goes*, an animated, voiced and interactive version of the antique-shop clock story. Characters act it out, each speaks in their own voice, and viewers can click objects and characters, answer a poll and finish with a reflection. Paste any short story into the side panel and press **Animate story** to adapt it automatically.
 - **`index.html`**: motion mode, which turns a pitch, poem or slogan into kinetic typography with motion graphics.
@@ -33,6 +53,9 @@ In Claude Code, ask something like *"turn this into an animation: …"*. The ski
 python3 .claude/skills/prompt-to-animation/scripts/build_animation.py \
   --text "A tiny rocket dreams of the stars. Then it launches!" \
   --title "Rocket Dream" --theme auto --player -o rocket.html
+
+# any size: landscape, hd, vertical, vertical-hd, square, portrait, wide, or WIDTHxHEIGHT
+python3 .claude/skills/prompt-to-animation/scripts/build_story.py --story my-story.json --size vertical -o reel.html
 ```
 
 Force visuals or moods with tags in your text: `[rocket, stars]`, `[joy]`, `[calm]`, `[sad]`, `[energy]`.
