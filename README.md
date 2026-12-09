@@ -1,6 +1,9 @@
 # Prompt → Animation
 
-A Claude Code skill and studio that turns prompt text into an **interactive, narrated motion-graphics animation**.
+A Claude Code skill that turns prompt text into **interactive, narrated animations**. It has two modes:
+
+- 📖 **Story mode**: illustrated characters act out your story in shops, streets and homes. A narrator and each character speak in their own voice, with speech bubbles, location cards, camera moves, clickable descriptions, character thoughts, polls and a reflective ending.
+- ✨ **Motion mode**: kinetic typography with procedural motion graphics, described below.
 
 - 🎬 Every sentence becomes a scene, with mood-based palettes and cinematic transitions
 - ✨ 20 procedural motion-graphics motifs picked automatically from keywords (rocket, rain, city, ocean, lightning, flowers…)
@@ -11,9 +14,19 @@ A Claude Code skill and studio that turns prompt text into an **interactive, nar
 - ⏺ Export to `.webm`, share links, fullscreen
 
 ## Try it
-Open `index.html` in Chrome, Edge or Safari, type your prompt and press **Generate**.
+- **`story.html`**: *Where My Time Goes*, an animated, voiced and interactive version of the antique-shop clock story. Characters act it out, each speaks in their own voice, and viewers can click objects and characters, answer a poll and finish with a reflection. Paste any short story into the side panel and press **Animate story** to adapt it automatically.
+- **`index.html`**: motion mode, which turns a pitch, poem or slogan into kinetic typography with motion graphics.
+
+Open them in Chrome or Edge for the widest choice of voices.
 
 ## Use the skill
+
+```bash
+# story mode: from a storyboard (best) or from plain text (automatic)
+python3 .claude/skills/prompt-to-animation/scripts/build_story.py --story .claude/skills/prompt-to-animation/assets/examples/clock-story.json --player -o story.html
+python3 .claude/skills/prompt-to-animation/scripts/build_story.py --text-file my-story.txt --title "My Story" -o my-story.html
+```
+
 In Claude Code, ask something like *"turn this into an animation: …"*. The skill is in `.claude/skills/prompt-to-animation/`.
 
 ```bash

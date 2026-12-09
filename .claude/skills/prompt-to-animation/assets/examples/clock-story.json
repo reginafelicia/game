@@ -1,0 +1,151 @@
+{
+  "title": "Where My Time Goes",
+  "subtitle": "A short story about a man, a clock, and the seconds in between",
+  "main": "man",
+  "shopName": "ANTIQUES",
+  "narrator": { "pitch": 1, "rate": 0.95 },
+  "characters": {
+    "man": {
+      "name": "The Man", "gender": "m", "color": "#8ecae6",
+      "look": { "skin": "#e8b98f", "hair": "#3a2a1e", "hairStyle": "short", "coat": "#3d5a80", "shirt": "#ece6da", "tie": "#8a3b3b", "pants": "#2b2f3a", "watch": true },
+      "thoughts": ["Where did today go?", "I have a watch. I have a phone. I still never know where the hours went."]
+    },
+    "shopkeeper": {
+      "name": "The Shopkeeper", "gender": "m", "age": "old", "color": "#f3d28b",
+      "look": { "skin": "#c68642", "hair": "#d9d9d9", "hairStyle": "bald", "coat": "#6b2f2f", "shirt": "#f1e3c8", "apron": "#c9b48a", "glasses": true, "mustache": "#d9d9d9" },
+      "voice": { "pitch": 0.8, "rate": 0.88 },
+      "thoughts": ["Forty years of selling clocks. Nobody ever bought one for that reason."]
+    }
+  },
+  "hotspotText": {
+    "st-sign": { "label": "Hollow & Hand Antiques", "text": "Est. 1931. The gold letters are peeling, but the shop has outlived every business on this street." },
+    "sh-wall": { "label": "The wall of clocks", "text": "Thirty-one clocks, and none of them agree. Each one is perfectly sure of a slightly different time." },
+    "hm-laptop": { "label": "The laptop", "text": "Forty-seven unread messages. There are always forty-seven unread messages." }
+  },
+  "scenes": [
+    {
+      "setting": "street", "tod": "afternoon", "card": "Old Market Street|Tuesday, 4:12 PM", "hold": 1.8,
+      "lines": [{ "who": "narrator", "text": "A man walked into an antique shop" }],
+      "cast": { "man": { "from": -150, "to": 690, "face": 1, "thought": "Just five minutes. I have a meeting at five." } },
+      "events": [{ "t": 3.0, "door": 1, "sound": "bell" }, { "t": 4.1, "who": "man", "alpha": 0 }]
+    },
+    {
+      "setting": "shop", "card": "Hollow & Hand Antiques|Est. 1931", "sound": "bell", "delay": 0.8, "hold": 1.2,
+      "lines": [{ "who": "narrator", "text": "and bought a clock." }],
+      "cast": {
+        "man": { "from": 120, "to": 540, "face": 1 },
+        "shopkeeper": { "x": 900, "face": -1, "behind": true, "hold": "clock", "pose": "smile", "thought": "A new customer. He has checked his watch three times already." }
+      },
+      "events": [{ "t": 2.2, "who": "shopkeeper", "hold": null }, { "t": 2.25, "who": "man", "hold": "clock", "sound": "pop" }]
+    },
+    {
+      "setting": "shop", "camera": { "zoom": 1.18, "x": 760, "y": 330 },
+      "lines": [
+        { "who": "narrator", "text": "The shopkeeper asked," },
+        { "who": "shopkeeper", "text": "Why do you need another one? You already have a watch." }
+      ],
+      "cast": {
+        "man": { "x": 540, "face": 1, "hold": "clock", "pose": "look", "thought": "He noticed my watch. Of course he did." },
+        "shopkeeper": { "x": 900, "face": -1, "behind": true }
+      },
+      "hotspots": [{ "id": "watch", "x": 625, "y": 395, "label": "His wristwatch", "text": "A silver watch that has never once been late. It tells him the time. It has never told him where the time went." }]
+    },
+    {
+      "setting": "shop", "camera": { "zoom": 1.25, "x": 600, "y": 330 },
+      "lines": [
+        { "who": "narrator", "text": "The man replied," },
+        { "who": "man", "text": "I want to see where my time goes." }
+      ],
+      "cast": {
+        "man": { "x": 540, "face": 1, "hold": "clock", "pose": "think" },
+        "shopkeeper": { "x": 900, "face": -1, "behind": true, "pose": "look", "thought": "That is not an answer I hear often." }
+      }
+    },
+    {
+      "setting": "shop", "camera": { "zoom": 1.45, "x": 880, "y": 330 }, "hold": 1.4,
+      "lines": [{ "who": "narrator", "text": "The shopkeeper smiled." }],
+      "cast": {
+        "man": { "x": 540, "face": 1, "hold": "clock" },
+        "shopkeeper": { "x": 900, "face": -1, "behind": true, "pose": "smile" }
+      }
+    },
+    {
+      "setting": "shop", "camera": { "zoom": 1.12, "x": 760, "y": 330 }, "effects": ["clockPulse", "loudTick"], "mood": "tense", "hold": 1.4,
+      "lines": [{ "who": "shopkeeper", "text": "Interesting. Most people buy clocks because they’re afraid of running out of time. You’re buying one because you’ve already lost track of it." }],
+      "cast": {
+        "man": { "x": 540, "face": 1, "hold": "clock", "pose": "look" },
+        "shopkeeper": { "x": 900, "face": -1, "behind": true, "pose": "smile" }
+      }
+    },
+    {
+      "setting": "shop", "hold": 1.4,
+      "lines": [{ "who": "narrator", "text": "The man laughed." }],
+      "cast": {
+        "man": { "x": 540, "face": 1, "hold": "clock", "pose": "laugh" },
+        "shopkeeper": { "x": 900, "face": -1, "behind": true, "pose": "smile" }
+      }
+    },
+    {
+      "setting": "street", "tod": "evening", "card": "The walk home|6:40 PM", "effects": ["scroll"], "hold": 2.4, "mood": "calm",
+      "followText": "“You’ve already lost track of it.”",
+      "lines": [{ "who": "narrator", "text": "But the sentence followed him home." }],
+      "cast": { "man": { "x": 520, "face": 1, "pose": "walk", "hold": "clock", "thought": "Lost track of it… had I?" } }
+    },
+    {
+      "setting": "home", "tod": "evening", "card": "His apartment|8:05 PM", "hold": 4.5, "mood": "calm",
+      "lines": [{ "who": "narrator", "text": "He placed the new clock on his desk." }],
+      "cast": { "man": { "from": -120, "to": 880, "face": 1, "hold": "clock" } },
+      "events": [
+        { "t": 5.0, "who": "man", "hold": null, "sound": "pop", "addProp": { "type": "clock", "x": 965, "y": 450 } },
+        { "t": 5.4, "who": "man", "to": 595 },
+        { "t": 7.0, "who": "man", "seated": true, "face": 1 }
+      ]
+    },
+    {
+      "setting": "home", "tod": "morning", "card": "Every morning|Weeks go by", "effects": ["timelapse", "montage"], "hold": 2,
+      "props": [{ "type": "clock", "x": 965, "y": 450 }],
+      "lines": [{ "who": "narrator", "text": "Every morning, he watched the seconds move while answering emails, attending meetings, scrolling through social media, and making plans for a future that never seemed to arrive." }],
+      "cast": { "man": { "x": 595, "face": 1, "seated": true, "thought": "Just one more email. Then I’ll start on what matters." } },
+      "poll": {
+        "question": "Be honest: where does most of YOUR day go?",
+        "options": ["Emails & messages", "Meetings", "Social media", "Planning for “someday”", "Something else"],
+        "responses": {
+          "Emails & messages": "Answering everyone else’s priorities. Tomorrow, try answering your own first.",
+          "Meetings": "Hours in rooms, and few of them remembered. Which one could have been a message?",
+          "Social media": "Seconds disappear fastest when you’re scrolling. You’re not alone.",
+          "Planning for “someday”": "Plans are wonderful, until they become a place to hide from today.",
+          "*": "Noticing where it goes is the first step to taking it back."
+        }
+      }
+    },
+    {
+      "setting": "home", "tod": "evening", "card": "One evening", "effects": ["strange"], "mood": "tense", "camera": { "zoom": 1.5, "x": 860, "y": 390 }, "hold": 1.4,
+      "props": [{ "type": "clock", "x": 965, "y": 450 }],
+      "lines": [{ "who": "narrator", "text": "One evening, he noticed something strange." }],
+      "cast": { "man": { "x": 595, "face": 1, "seated": true, "pose": "surprised" } }
+    },
+    {
+      "setting": "home", "tod": "evening", "effects": ["freeze"], "mood": "tense", "camera": { "zoom": 1.9, "x": 950, "y": 400 }, "hold": 1.6,
+      "props": [{ "type": "clock", "x": 965, "y": 450 }],
+      "lines": [{ "who": "narrator", "text": "The clock hadn’t stolen a single second from him." }],
+      "cast": { "man": { "x": 595, "face": 1, "seated": true, "pose": "look" } },
+      "hotspots": [{ "id": "frozen-clock", "x": 965, "y": 400, "label": "The clock", "text": "It never took anything. It only counted, honestly, every second he handed away." }]
+    },
+    {
+      "setting": "home", "tod": "evening", "effects": ["secondsAway"], "camera": { "zoom": 1.15, "x": 700, "y": 360 }, "hold": 2.2, "mood": "sad",
+      "props": [{ "type": "clock", "x": 965, "y": 450 }],
+      "lines": [{ "who": "narrator", "text": "He had given them away willingly." }],
+      "cast": { "man": { "x": 595, "face": 1, "seated": true, "pose": "open", "thought": "Every email. Every scroll. I handed them over myself." } }
+    },
+    { "setting": "reflection", "effects": ["floatingClocks"], "mood": "calm", "lines": [{ "who": "narrator", "text": "And perhaps that’s the most uncomfortable thing about time:" }] },
+    { "setting": "reflection", "effects": ["floatingClocks", "secondsAway"], "mood": "sad", "lines": [{ "who": "narrator", "text": "We don’t usually lose our lives in dramatic moments." }] },
+    { "setting": "reflection", "effects": ["calendar"], "mood": "calm", "hold": 1.6, "lines": [{ "who": "narrator", "text": "We lose them in perfectly ordinary days that we keep promising ourselves we’ll make different tomorrow." }] },
+    { "setting": "reflection", "effects": ["floatingClocks"], "mood": "joy", "hold": 1.2, "lines": [{ "who": "narrator", "text": "Maybe you don’t need more time." }] },
+    { "setting": "reflection", "effects": ["secondsAway"], "mood": "joy", "hold": 2.5, "lines": [{ "who": "narrator", "text": "Maybe you need to stop spending your life on things you don’t even remember doing." }] }
+  ],
+  "ending": {
+    "title": "Where does your time go?",
+    "question": "What’s one thing you’ll stop giving your time to, starting tomorrow?",
+    "chips": ["Mindless scrolling", "Meetings that could be emails", "Overthinking", "Saying yes to everything"]
+  }
+}
