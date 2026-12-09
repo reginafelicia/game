@@ -47,6 +47,17 @@ input[type=range]{width:100%;accent-color:var(--a1)}
 .actions{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;margin-top:16px}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .hint{font-size:12px;color:var(--muted);margin-top:6px}
+.vs{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.vs h3{margin:0 0 8px;font:700 14px system-ui}.vs h3 small{font-weight:400;color:var(--muted)}
+.prov{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.prov button{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text);border-radius:10px;padding:8px 4px;cursor:pointer;font-size:12.5px;font-weight:700}
+.prov button small{display:block;font-weight:400;color:var(--muted);font-size:10.5px;margin-top:2px}
+.prov button.on{border-color:var(--a1);background:rgba(232,164,74,.16)}
+.vrow{display:flex;gap:6px;align-items:center;margin-top:8px}.vrow input,.vrow select{flex:1;min-width:0}
+.cast{margin-top:8px;display:grid;gap:6px}.castrow{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:6px;align-items:center;font-size:13px}
+.castrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.castrow b small{color:var(--muted);font-weight:400}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.sliders label.f{margin-top:8px}
+.okc{color:#4ade80}.warn{color:#fbbf24}
 .hidden{display:none!important}
 .frame-wrap{position:relative;width:100%;aspect-ratio:16/9;max-height:75vh;margin:0 auto;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
 iframe{width:100%;height:100%;border:0;display:block;background:#000}
@@ -113,6 +124,29 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;paddi
         </div>
         <textarea id="storyJson" class="code" spellcheck="false" placeholder='{ "title": "...", "characters": {...}, "scenes": [...] }'></textarea>
         <div class="hint">Edit lines, poses, descriptions (<code>hotspots</code>), thoughts, polls and the ending. See <code>.claude/skills/prompt-to-animation/references/storyboard.md</code>.</div>
+      </div>
+      <div class="vs" id="voiceStudio">
+        <h3>🎙 Voice studio <small>· AI voices are baked into the file, so they're in recorded videos</small></h3>
+        <div class="prov" id="vProv">
+          <button data-p="browser" class="on">Browser<small>live · not in video</small></button>
+          <button data-p="system">System<small>offline · free</small></button>
+          <button data-p="piper">Piper AI<small>neural · free</small></button>
+          <button data-p="elevenlabs">ElevenLabs<small>most natural</small></button>
+        </div>
+        <div class="hint" id="vStatus"></div>
+        <div id="vEleven" class="hidden">
+          <div class="vrow"><input type="password" id="elKey" placeholder="Paste your ElevenLabs API key" autocomplete="off" spellcheck="false"><button class="btn ghost sm" id="elSave">Save key</button></div>
+          <div class="hint" id="elInfo">Get a key at elevenlabs.io → Developers → API keys. It's stored only on this computer (dashboard/.secrets.json) and never put into the files you share.</div>
+          <label class="f">Model</label><select id="elModel"><option value="eleven_multilingual_v2">eleven_multilingual_v2</option></select>
+          <div class="sliders">
+            <div><label class="f">Stability <span id="elStabV">0.50</span></label><input type="range" id="elStab" min="0" max="1" step="0.05" value="0.5"></div>
+            <div><label class="f">Similarity <span id="elSimV">0.75</span></label><input type="range" id="elSim" min="0" max="1" step="0.05" value="0.75"></div>
+            <div><label class="f">Style <span id="elStyV">0.00</span></label><input type="range" id="elSty" min="0" max="1" step="0.05" value="0"></div>
+          </div>
+          <div class="hint">Lower stability = more emotional. With a v3 model, “she whispered” / “he laughed” become voice tags.</div>
+        </div>
+        <div class="vrow"><button class="btn ghost sm" id="castBtn">🎭 Cast voices</button><span class="hint" id="castHint" style="margin:0">Pick a voice for the narrator and each character, or leave “Auto”.</span></div>
+        <div class="cast" id="castList"></div>
       </div>
       <label class="f">Speaking speed <span id="sRateV">1.00×</span></label>
       <input type="range" id="sRate" min="0.7" max="1.4" step="0.05" value="1">
@@ -242,6 +276,7 @@ function parseJsonBox(){const raw=$("storyJson").value.trim();if(!raw)throw new 
 function collect(){
   const title=$("title").value.trim(),[width,height]=currentSize(),size=`${width}x${height}`;
   if(mode==="story"){const cfg={title,size,mode:$("sPlayer").checked?"player":"studio",autoAdvance:!$("sTap").checked,rate:+$("sRate").value,music:$("sMusic").checked,narration:$("sVoices").checked};
+    if(vprov!=="browser")cfg.voice=voiceCfg();
     if(source==="json"){const j=parseJsonBox();if(title)j.title=title;cfg.story=j}else{cfg.text=$("storyText").value.trim();if(!cfg.text)throw new Error("Paste a story first ✍️")}
     return{mode,cfg}}
   const text=$("motionText").value.trim();if(!text)throw new Error("Type some text first ✍️");
@@ -253,10 +288,14 @@ async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"
 
 /* ---------- preview / save ---------- */
 function showHtml(html,label,size){lastHtml=html;if(size)fitFrame(...size);const f=$("frame");f.removeAttribute("src");f.srcdoc=html;$("empty").classList.add("hidden");$("prevLabel").textContent=label||""}
+async function withVoices(req){if(req.mode==="story"&&req.cfg.voice&&!req.cfg.story){req.voiceStory=await textToStoryboard(req.cfg.text,req.cfg.title)}
+  if(req.cfg.voice)toast(`🎙 Generating ${({elevenlabs:"ElevenLabs",piper:"Piper",system:"system"})[req.cfg.voice.provider]} voices… the first time can take a minute`,false,60000);return req}
+function voiceInfoToast(v){if(!v)return;toast(`🎙 ${v.lines} lines voiced`+(v.provider==="elevenlabs"?` · ${v.characters_sent} new characters used`+(v.characters_sent?"":" (all from cache)"):"")+". Press ⏺ in the player to record a video with voices.",false,5000)}
 async function preview(){let req;try{req=collect()}catch(e){return toast(e.message,true)}
-  const b=$("previewBtn");b.disabled=true;try{const html=await(await api("/api/render",req)).text();showHtml(html,"Unsaved preview",req.cfg.size.split("x").map(Number))}catch(e){toast(e.message,true)}finally{b.disabled=false}}
+  const b=$("previewBtn");b.disabled=true;try{await withVoices(req);const r=await api("/api/render",req);const html=await r.text();showHtml(html,"Unsaved preview",req.cfg.size.split("x").map(Number));
+    const vi=r.headers.get("X-Voice-Info");vi?voiceInfoToast(JSON.parse(vi)):toast("Preview ready",false,1200)}catch(e){toast(e.message,true,6000)}finally{b.disabled=false}}
 async function save(){let req;try{req=collect()}catch(e){return toast(e.message,true)}
-  const b=$("saveBtn");b.disabled=true;try{const meta=await(await api("/api/generate",req)).json();toast(`💾 Saved “${meta.title}”`);await loadLibrary();openItem(meta.id)}catch(e){toast(e.message,true)}finally{b.disabled=false}}
+  const b=$("saveBtn");b.disabled=true;try{await withVoices(req);const meta=await(await api("/api/generate",req)).json();toast(`💾 Saved “${meta.title}”`);if(meta.voices)voiceInfoToast(meta.voices);await loadLibrary();openItem(meta.id)}catch(e){toast(e.message,true,6000)}finally{b.disabled=false}}
 $("previewBtn").onclick=preview;$("saveBtn").onclick=save;
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();preview()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();save()}});
 $("openTab").onclick=()=>{if(!lastHtml&&!$("frame").getAttribute("src"))return toast("Preview something first");const src=$("frame").getAttribute("src");if(src&&!$("frame").hasAttribute("srcdoc"))return window.open(src,"_blank");window.open(URL.createObjectURL(new Blob([lastHtml],{type:"text/html"})),"_blank")};
@@ -273,12 +312,53 @@ $("upJson").onclick=()=>$("fileJson").click();
 $("fileJson").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("storyJson").value=await f.text();e.target.value="";$("fmtJson").onclick();saveDraft()};
 $("dlJson").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("storyJson").value],{type:"application/json"}));a.download=(($("title").value||"storyboard").replace(/\W+/g,"-").toLowerCase())+".json";a.click()};
 // Convert text → storyboard using the story engine's own adapter (runs in a hidden frame)
+async function textToStoryboard(text,title){
+  const html=await(await api("/api/render",{mode:"story",cfg:{text,title,narration:false,music:false}})).text();
+  return new Promise((res,rej)=>{const fr=document.createElement("iframe");fr.style.display="none";document.body.appendChild(fr);
+    fr.onload=()=>{try{res(fr.contentWindow.STORY.textToStory(text,title||undefined))}catch(e){rej(new Error("Conversion failed: "+e.message))}finally{fr.remove()}};fr.srcdoc=html})}
 $("toJson").onclick=async()=>{const text=$("storyText").value.trim();if(!text)return toast("Paste a story first ✍️",true);
-  try{const html=await(await api("/api/render",{mode:"story",cfg:{text,title:$("title").value.trim(),narration:false,music:false}})).text();
-    const fr=document.createElement("iframe");fr.style.display="none";document.body.appendChild(fr);
-    fr.onload=()=>{try{const sb=fr.contentWindow.STORY.textToStory(text,$("title").value.trim()||undefined);$("storyJson").value=JSON.stringify(sb,null,2);if(!$("title").value)$("title").value=sb.title;
-      setSource("json");saveDraft();toast(`🧩 ${sb.scenes.length} scenes, ${Object.keys(sb.characters).length} characters. Now add descriptions, thoughts and polls!`,false,4000)}catch(e){toast("Conversion failed: "+e.message,true)}finally{fr.remove()}};
-    fr.srcdoc=html}catch(e){toast(e.message,true)}};
+  try{const sb=await textToStoryboard(text,$("title").value.trim());$("storyJson").value=JSON.stringify(sb,null,2);if(!$("title").value)$("title").value=sb.title;
+    setSource("json");saveDraft();toast(`🧩 ${sb.scenes.length} scenes, ${Object.keys(sb.characters).length} characters. Now add descriptions, thoughts and polls!`,false,4000)}catch(e){toast(e.message,true)}};
+
+/* ---------- voice studio ---------- */
+let vprov="browser",voiceChoice={},voiceList=[];
+const VSTATE_KEY="anim-dashboard-voice";
+function voiceCfg(){const v={provider:vprov,voices:{...(voiceChoice[vprov]||{})}};
+  if(vprov==="elevenlabs"){v.model=$("elModel").value;v.settings={stability:+$("elStab").value,similarity_boost:+$("elSim").value,style:+$("elSty").value,use_speaker_boost:true}}return v}
+function saveVoiceState(){try{localStorage.setItem(VSTATE_KEY,JSON.stringify({vprov,voiceChoice,model:$("elModel").value,stab:$("elStab").value,sim:$("elSim").value,sty:$("elSty").value}))}catch(e){}}
+async function vstatus(){try{const st=await(await fetch("/api/voices/status")).json();const el=$("vStatus");
+  const msg={browser:"Uses the viewer's browser voices. Free and instant, but browsers can't record them into a video.",
+    system:st.system.ok?`<span class="okc">✓ Ready</span> (${st.system.engine==="say"?"macOS voices":st.system.engine==="sapi"?"Windows voices":"eSpeak"}). Basic quality, fully offline.`:`<span class="warn">No system voice engine found.</span> On Linux: <code>sudo apt install espeak-ng</code>`,
+    piper:st.piper.ok?`<span class="okc">✓ Piper installed.</span> Natural neural voices, free and offline. Each voice downloads once (~60 MB).`:`<span class="warn">Not installed yet.</span> In a terminal run <code>pip install piper-tts</code>, then restart the dashboard.`,
+    elevenlabs:st.elevenlabs.ok?`<span class="okc">✓ Key saved</span> (${st.elevenlabs.hint}). Uses your ElevenLabs credits; unchanged lines are cached and never billed twice.`:`<span class="warn">Add your API key below.</span>`}[vprov];
+  el.innerHTML=msg;if(vprov==="elevenlabs"&&st.elevenlabs.ok)loadEleven()}catch(e){}}
+async function loadEleven(){try{const r=await fetch("/api/voices/eleven");const j=await r.json();if(!r.ok)throw new Error(j.error);
+  const cur=$("elModel").value||JSON.parse(localStorage.getItem(VSTATE_KEY)||"{}").model;$("elModel").innerHTML=j.models.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}${m.id!==m.name?" · "+esc(m.id):""}</option>`).join("");
+  if(cur&&j.models.some(m=>m.id===cur))$("elModel").value=cur;else if(j.models.some(m=>m.id==="eleven_multilingual_v2"))$("elModel").value="eleven_multilingual_v2";
+  if(j.usage&&j.usage.limit)$("elInfo").innerHTML=`Plan: <b>${esc(j.usage.tier||"")}</b> · ${Number(j.usage.used).toLocaleString()} / ${Number(j.usage.limit).toLocaleString()} characters used this period.`}catch(e){$("elInfo").innerHTML=`<span class="warn">${esc(e.message)}</span>`}}
+function setProv(p){vprov=p;document.querySelectorAll("#vProv button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));$("vEleven").classList.toggle("hidden",p!=="elevenlabs");
+  $("castBtn").disabled=p==="browser";$("castList").innerHTML="";$("castHint").textContent=p==="browser"?"Choose an AI engine to cast voices.":"Pick a voice for the narrator and each character, or leave “Auto”.";vstatus();saveVoiceState()}
+document.querySelectorAll("#vProv button").forEach(b=>b.onclick=()=>setProv(b.dataset.p));
+$("elSave").onclick=async()=>{const key=$("elKey").value.trim();try{const j=await(await api("/api/voices/key",{key})).json();$("elKey").value="";toast(key?"🔑 Key saved and verified":"Key removed");vstatus()}catch(e){toast(e.message,true,5000)}};
+[["elStab","elStabV"],["elSim","elSimV"],["elSty","elStyV"]].forEach(([i,o])=>{const f=()=>{$(o).textContent=(+$(i).value).toFixed(2);saveVoiceState()};$(i).addEventListener("input",f);f()});
+$("elModel").onchange=saveVoiceState;
+async function currentStoryboard(){if(source==="json")return parseJsonBox();const t=$("storyText").value.trim();if(!t)throw new Error("Paste a story first ✍️");return textToStoryboard(t,$("title").value.trim())}
+$("castBtn").onclick=async()=>{const b=$("castBtn");b.disabled=true;try{const sb=await currentStoryboard();const j=await(await api("/api/voices/cast",{provider:vprov,story:sb,voices:voiceChoice[vprov]||{}})).json();
+    voiceList=j.voices;const mine=voiceChoice[vprov]||{};const rows=[["narrator","Narrator",""],...Object.entries(j.characters).map(([id,c])=>[id,c.name,[c.gender==="f"?"female":"male",c.age&&c.age!=="adult"?c.age:""].filter(Boolean).join(", ")])];
+    const opt=v=>`<option value="${esc(v.id)}">${esc(v.name)}${v.gender&&v.gender!=="?"?" · "+(v.gender==="f"?"♀":"♂"):""}${v.accent?" · "+esc(v.accent):""}${v.desc?" · "+esc(v.desc):""}</option>`;
+    $("castList").innerHTML=rows.map(([id,name,info])=>`<div class="castrow"><b title="${esc(name)}">${esc(name)} <small>${esc(info)}</small></b><select data-who="${esc(id)}"><option value="">Auto: ${esc((j.voices.find(v=>v.id===j.casting[id])||{}).name||"—")}</option>${j.voices.map(opt).join("")}</select><button class="btn ghost sm" data-play="${esc(id)}" title="Hear this voice">▶</button></div>`).join("");
+    document.querySelectorAll("#castList select").forEach(s=>{s.value=mine[s.dataset.who]||"";s.onchange=()=>{voiceChoice[vprov]={...(voiceChoice[vprov]||{}),[s.dataset.who]:s.value};if(!s.value)delete voiceChoice[vprov][s.dataset.who];saveVoiceState()}});
+    document.querySelectorAll("#castList [data-play]").forEach(btn=>btn.onclick=()=>playSample(btn.dataset.play,j.casting,rows));
+    toast(`🎭 ${rows.length} voices cast. Change any of them, then Preview.`)}catch(e){toast(e.message,true,5000)}finally{b.disabled=vprov==="browser"}};
+let sampleAudio=null;
+async function playSample(who,casting,rows){const sel=document.querySelector(`#castList select[data-who="${CSS.escape(who)}"]`);const vid=sel.value||casting[who];const v=voiceList.find(x=>x.id===vid);if(!vid)return;
+  sampleAudio?.pause();
+  if(vprov==="elevenlabs"&&v&&v.preview){sampleAudio=new Audio(v.preview);sampleAudio.play();return}
+  const name=(rows.find(r=>r[0]===who)||[])[1]||"the narrator";toast(vprov==="piper"&&!/downloaded/.test(v?.desc||"")?"⬇ Downloading this Piper voice once (~60 MB)…":"🎙 Generating sample…",false,30000);
+  try{const r=await api("/api/voices/sample",{...voiceCfg(),voice:vid,speed:+$("sRate").value,text:who==="narrator"?"Once upon a time, in a place not so far away, a story began.":`Hello. I'm ${name.replace(/^The /,"the ")}, and this is my voice.`});
+    sampleAudio=new Audio(URL.createObjectURL(await r.blob()));sampleAudio.play();toast("▶ Playing",false,1200)}catch(e){toast(e.message,true,5000)}}
+(function loadVoiceState(){try{const d=JSON.parse(localStorage.getItem(VSTATE_KEY)||"null");if(d){voiceChoice=d.voiceChoice||{};if(d.stab)$("elStab").value=d.stab;if(d.sim)$("elSim").value=d.sim;if(d.sty)$("elSty").value=d.sty;
+  if(d.model)$("elModel").innerHTML=`<option value="${esc(d.model)}">${esc(d.model)}</option>`;["elStab","elSim","elSty"].forEach(i=>$(i).dispatchEvent(new Event("input")));setProv(d.vprov||"browser")}else setProv("browser")}catch(e){setProv("browser")}})();
 
 /* ---------- library ---------- */
 async function loadLibrary(){try{const r=await fetch("/api/library");library=await r.json();setServer(true)}catch(e){setServer(false);return}renderLibrary()}
@@ -291,7 +371,8 @@ function openItem(id){const m=library.find(x=>x.id===id);const f=$("frame");fitF
 function editItem(id){const m=library.find(x=>x.id===id);if(!m)return;const c=m.cfg||{};setMode(m.mode);$("title").value=c.title||m.title||"";
   const sz=c.size||"1280x720";if([...document.querySelectorAll("#sizes button")].some(b=>b.dataset.size===sz))setSize(sz);else{const[w,h]=sz.split("x");$("cw").value=w;$("ch").value=h;setSize("custom")}
   if(m.mode==="story"){if(c.story){$("storyJson").value=JSON.stringify(c.story,null,2);setSource("json")}else{$("storyText").value=c.text||"";setSource("text")}
-    $("sPlayer").checked=c.mode==="player";$("sTap").checked=c.autoAdvance===false;$("sVoices").checked=c.narration!==false;$("sMusic").checked=c.music!==false;$("sRate").value=c.rate||1}
+    $("sPlayer").checked=c.mode==="player";$("sTap").checked=c.autoAdvance===false;$("sVoices").checked=c.narration!==false;$("sMusic").checked=c.music!==false;$("sRate").value=c.rate||1;
+    if(c.voice){voiceChoice[c.voice.provider]=c.voice.voices||{};if(c.voice.model)$("elModel").innerHTML=`<option value="${esc(c.voice.model)}">${esc(c.voice.model)}</option>`;const st=c.voice.settings||{};if(st.stability!=null)$("elStab").value=st.stability;if(st.similarity_boost!=null)$("elSim").value=st.similarity_boost;if(st.style!=null)$("elSty").value=st.style;setProv(c.voice.provider)}else setProv("browser")}
   else{$("motionText").value=c.text||"";$("mTheme").value=c.theme||"auto";$("mStyle").value=c.style||"auto";$("mVoice").value=c.voice||"";$("mRate").value=c.rate||1;$("mPitch").value=c.pitch||1;
     $("mPlayer").checked=c.mode==="player";$("mNarr").checked=c.narration!==false;$("mMusic").checked=c.music!==false}
   upd();saveDraft();window.scrollTo({top:0,behavior:"smooth"});toast(`Loaded “${m.title}” into the editor. Save again to create a new version.`)}

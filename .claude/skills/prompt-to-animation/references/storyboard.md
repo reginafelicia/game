@@ -45,7 +45,8 @@ The stage is 1280×720 world units, and the floor is at `y = 592`. Characters ar
     { "who": "narrator", "text": "The shopkeeper asked," },
     { "who": "shopkeeper", "text": "Why do you need another one?",
       "do": [{ "who": "man", "pose": "look" }],     // actions when this line starts
-      "camera": { "zoom": 1.3, "x": 880, "y": 330 }, "pause": 0.6 }
+      "camera": { "zoom": 1.3, "x": 880, "y": 330 }, "pause": 0.6 },
+    { "who": "man", "text": "Please…", "emotion": "whisper" }   // whisper|shout|laugh|cry|sigh (AI voices, ElevenLabs v3)
   ],
   "cast": {                                         // characters on stage (others are hidden)
     "man": { "x": 540, "face": 1, "pose": "stand", "hold": "clock", "seated": false,

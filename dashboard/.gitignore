@@ -1,2 +1,5 @@
 library/*
 !library/.gitkeep
+.secrets.json
+.voice-cache/
+voices/

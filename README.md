@@ -31,7 +31,27 @@ What you can do in the dashboard:
 - **Library**: every saved animation is a standalone `.html` file in `dashboard/library/`. You can play, open, edit again, download or delete it, and the files work offline or when shared with anyone.
 - Your draft is saved automatically. Shortcuts: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to preview, <kbd>Ctrl</kbd>+<kbd>S</kbd> to save.
 
-**Voices** use your browser's built-in speech engine, the same as in the generated files, so there's nothing to install. Chrome and Edge offer the most voices, and some of the most natural-sounding ones (such as "Google …" or "… Online (Natural)") need an internet connection. The dashboard only listens on your own computer (`127.0.0.1`), so nobody else on the network can reach it.
+### 🎙 AI voices (like ElevenLabs) and videos with voice
+
+In the Story tab, the **Voice studio** chooses who speaks your story:
+
+| Engine | Sound | Cost | Setup |
+|---|---|---|---|
+| **ElevenLabs** | Most natural and expressive | Uses your ElevenLabs credits | Paste your API key (elevenlabs.io → Developers → API keys) and press **Save key** |
+| **Piper AI** | Natural neural voices | Free, offline | Run `pip install piper-tts` once, then restart the dashboard. Each voice downloads once (~60 MB). |
+| **System** | Basic | Free, offline | Nothing on macOS or Windows. On Linux: `sudo apt install espeak-ng` |
+| **Browser** | Varies | Free | Nothing, but it can't be recorded into a video |
+
+1. Pick an engine and press **🎭 Cast voices**. You get a voice for the narrator and each character, matched by gender and age. Press ▶ to hear one, or pick a different one.
+2. For ElevenLabs, also choose a **model** and set **stability**, **similarity** and **style**. With a v3 model, lines like “she whispered” or “he laughed” are performed that way.
+3. Press **▶ Preview** or **💾 Generate & save**. The voices are generated once and baked into the `.html` file, so it plays with these voices anywhere, even offline.
+4. In the player, press **⏺** to record. It plays the whole story and saves a video with picture, voices and soundtrack. Chrome and Edge save an `.mp4`; other browsers save a `.webm`.
+
+Your API key stays on your computer in `dashboard/.secrets.json`. It is never written into generated files or committed to git. Generated lines are cached in `dashboard/.voice-cache/`, so making the same story again doesn't spend credits.
+
+From the command line (storyboard JSON only): `ELEVENLABS_API_KEY=… python3 .claude/skills/prompt-to-animation/scripts/build_story.py --story my-story.json --voices elevenlabs -o my-story.html` (or `--voices piper` / `--voices system`, plus `--voice narrator=VOICE_ID`).
+
+**Browser voices** use your browser's built-in speech engine, the same as in the generated files, so there's nothing to install. Chrome and Edge offer the most voices, and some of the most natural-sounding ones (such as "Google …" or "… Online (Natural)") need an internet connection. The dashboard only listens on your own computer (`127.0.0.1`), so nobody else on the network can reach it.
 
 ## Try it
 - **`story.html`**: *Where My Time Goes*, an animated, voiced and interactive version of the antique-shop clock story. Characters act it out, each speaks in their own voice, and viewers can click objects and characters, answer a poll and finish with a reflection. Paste any short story into the side panel and press **Animate story** to adapt it automatically.
@@ -61,7 +81,7 @@ python3 .claude/skills/prompt-to-animation/scripts/build_story.py --story my-sto
 Force visuals or moods with tags in your text: `[rocket, stars]`, `[joy]`, `[calm]`, `[sad]`, `[energy]`.
 See `.claude/skills/prompt-to-animation/references/motifs.md` for the full motif list.
 
-> Note: browsers don't let pages record speech-synthesis audio, so the `.webm` export contains the visuals and soundtrack but not the voice.
+> Note: browsers don't let pages record their own live speech. To get voices in a video, use an AI voice engine from the Voice studio (see above): those voices are real audio and are recorded with the ⏺ button.
 
 ## What other stories look like
 

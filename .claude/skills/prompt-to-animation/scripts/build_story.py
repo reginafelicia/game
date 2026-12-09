@@ -6,10 +6,16 @@ Two inputs:
   --text / --text-file      plain story text; the page adapts it automatically
                             (detects characters, dialogue speakers, settings, actions)
 
+AI voices (baked into the file, so they're in recorded videos; needs --story):
+  --voices elevenlabs|piper|system   [--voice narrator=VOICE_ID --voice man=VOICE_ID …] [--model eleven_v3]
+  ElevenLabs reads the key from the ELEVENLABS_API_KEY environment variable.
+
 Examples:
   python3 build_story.py --story ../assets/examples/clock-story.json --player -o clock.html
   python3 build_story.py --text-file story.txt --title "The Clock" -o story.html
+  ELEVENLABS_API_KEY=… python3 build_story.py --story clock.json --voices elevenlabs -o clock-voiced.html
 """
+import os
 import argparse
 import json
 import pathlib
@@ -65,6 +71,11 @@ def render_html(cfg: dict) -> str:
             raise ValueError("story text is empty")
         full["text"] = text
         title = full["title"]
+    clips = cfg.get("voiceClips")
+    if clips:
+        if not isinstance(clips, dict) or not all(isinstance(v, dict) and str(v.get("a", "")).startswith("data:audio/") for v in clips.values()):
+            raise ValueError("voiceClips must map 'who|text' to {a: data:audio/… URI, w: [word times]}")
+        full["voiceClips"] = clips
     html = TEMPLATE.read_text(encoding="utf-8")
     if MARKER not in html:
         raise RuntimeError(f"template marker missing in {TEMPLATE}")
@@ -88,6 +99,9 @@ def main() -> int:
     ap.add_argument("--rate", type=float, default=1.0, help="Speaking speed 0.7-1.4")
     ap.add_argument("--no-music", action="store_true", help="Start with the soundtrack muted")
     ap.add_argument("--no-voices", action="store_true", help="Start with voices off (subtitles only)")
+    ap.add_argument("--voices", choices=["elevenlabs", "piper", "system"], help="Bake AI voices into the file (needs --story)")
+    ap.add_argument("--voice", action="append", default=[], metavar="WHO=VOICE", help="Pick a voice: narrator=… or <character id>=… (repeatable)")
+    ap.add_argument("--model", help="ElevenLabs model id (default eleven_multilingual_v2; eleven_v3 understands emotion tags)")
     ap.add_argument("--size", default="landscape", help=f"Canvas size: {', '.join(SIZES)} or WIDTHxHEIGHT (e.g. 1080x1920)")
     a = ap.parse_args()
 
@@ -97,6 +111,24 @@ def main() -> int:
         cfg["story"] = json.loads(pathlib.Path(a.story).read_text(encoding="utf-8"))
     else:
         cfg["text"] = a.text if a.text is not None else (sys.stdin.read() if a.text_file == "-" else pathlib.Path(a.text_file).read_text(encoding="utf-8"))
+    if a.voices:
+        if not a.story:
+            ap.error("--voices needs --story. Convert text with the dashboard's 'Turn into editable storyboard' first.")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("voices", HERE / "voices.py")
+        V = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(V)
+        opts = {"provider": a.voices, "voices": dict(x.split("=", 1) for x in a.voice if "=" in x), "model": a.model,
+                "speed": a.rate, "elevenlabs_key": os.environ.get("ELEVENLABS_API_KEY")}
+        try:
+            res = V.bake(cfg["story"], opts, pathlib.Path.home() / ".cache" / "prompt-to-animation" / "voices",
+                         pathlib.Path.home() / ".cache" / "prompt-to-animation" / "piper",
+                         progress=lambda i, n: print(f"\r🎙 voicing line {i}/{n}", end="", file=sys.stderr))
+        except V.VoiceError as e:
+            ap.error(str(e))
+        print("", file=sys.stderr)
+        cfg["voiceClips"] = res["clips"]
+        print("voices: " + ", ".join(f"{k}={v}" for k, v in res["casting"].items()), file=sys.stderr)
     try:
         html = render_html(cfg)
     except (ValueError, RuntimeError) as e:

@@ -4,9 +4,12 @@
 Run:   python3 dashboard/server.py        (then open the URL it prints)
 Opts:  --port 8765   --no-browser
 
-Everything runs on your own machine: no internet, no accounts, no API keys.
-Generated animations are saved in dashboard/library/ as standalone .html files.
-Only Python 3.8+ standard library is used.
+Everything runs on your own machine. Generated animations are saved in dashboard/library/
+as standalone .html files. Only the Python 3.8+ standard library is used.
+
+AI voices (optional): ElevenLabs (your API key, kept in dashboard/.secrets.json and never put
+into generated files), Piper neural voices (pip install piper-tts, free and offline), or the
+computer's own voices. Generated clips are cached in dashboard/.voice-cache/.
 """
 import argparse
 import importlib.util
@@ -24,7 +27,7 @@ from urllib.parse import urlparse, parse_qs, quote
 ROOT = pathlib.Path(__file__).resolve().parent
 SKILL = ROOT.parent / ".claude" / "skills" / "prompt-to-animation"
 LIBRARY = ROOT / "library"
-MAX_BODY = 5 * 1024 * 1024
+MAX_BODY = 8 * 1024 * 1024
 ID_RE = re.compile(r"^[a-z0-9-]{1,80}$")
 
 
@@ -38,6 +41,47 @@ def load_module(name: str):
 
 BUILD_STORY = load_module("build_story")
 BUILD_MOTION = load_module("build_animation")
+VOICES = load_module("voices")
+SECRETS = ROOT / ".secrets.json"
+VOICE_CACHE = ROOT / ".voice-cache"
+PIPER_DIR = ROOT / "voices" / "piper"
+
+
+def load_secrets() -> dict:
+    try:
+        return json.loads(SECRETS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_secrets(d: dict):
+    SECRETS.write_text(json.dumps(d), encoding="utf-8")
+    try:
+        SECRETS.chmod(0o600)
+    except OSError:
+        pass
+
+
+def voice_opts(v: dict) -> dict:
+    return {**(v or {}), "elevenlabs_key": load_secrets().get("elevenlabs_key")}
+
+
+def apply_voices(cfg: dict, body: dict):
+    """Bake AI voices into a story config. Returns (cfg for the page, info or None)."""
+    v = cfg.get("voice") or {}
+    if v.get("provider") in (None, "", "browser"):
+        return cfg, None
+    story = cfg.get("story") or body.get("voiceStory")
+    if not story:
+        raise ValueError("AI voices need the storyboard. Press Preview again, or use 'Turn into editable storyboard'.")
+    opts = voice_opts(v)
+    opts["speed"] = cfg.get("rate") or 1
+    res = VOICES.bake(story, opts, VOICE_CACHE, PIPER_DIR)
+    page = dict(cfg)
+    page["voiceClips"] = res["clips"]
+    if not cfg.get("story"):
+        page["story"] = story  # so the page uses exactly the lines that were voiced
+    return page, {"provider": v.get("provider"), "casting": res["casting"], "lines": res["lines"], "characters_sent": res["characters_sent"]}
 
 
 def render(mode: str, cfg: dict) -> str:
@@ -136,6 +180,29 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/api/library":
             return self._json(list_library())
+        if path == "/api/voices/status":
+            sec = load_secrets()
+            st = VOICES.status(sec, PIPER_DIR)
+            k = sec.get("elevenlabs_key") or ""
+            st["elevenlabs"]["hint"] = ("…" + k[-4:]) if k else ""
+            return self._json(st)
+        if path == "/api/voices/list":
+            prov = (parse_qs(url.query).get("provider") or [""])[0]
+            try:
+                return self._json({"voices": VOICES.list_voices(prov, voice_opts({}), PIPER_DIR)})
+            except VOICES.VoiceError as e:
+                return self._error(400, str(e))
+        if path == "/api/voices/eleven":
+            key = load_secrets().get("elevenlabs_key")
+            try:
+                out = {"models": VOICES.eleven_models(key)}
+                try:
+                    out["usage"] = VOICES.eleven_usage(key)
+                except VOICES.VoiceError:
+                    out["usage"] = None
+                return self._json(out)
+            except VOICES.VoiceError as e:
+                return self._error(400, str(e))
         if path == "/api/example":
             ex = json.loads((SKILL / "assets" / "examples" / "clock-story.json").read_text(encoding="utf-8"))
             return self._json({"storyboard": ex})
@@ -155,15 +222,52 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._allowed_host():
             return self._error(403, "forbidden host")
+        # Writes must come from the dashboard page itself: JSON bodies need a CORS preflight,
+        # which this server never grants, so other websites can't trigger renders or change the key.
+        if not (self.headers.get("Content-Type") or "").startswith("application/json") or self.headers.get("Origin") == "null":
+            return self._error(403, "forbidden")
         path = urlparse(self.path).path
         try:
             body = self._body()
             mode, cfg = body.get("mode"), body.get("cfg") or {}
+            if path == "/api/voices/key":
+                key = (body.get("key") or "").strip()
+                sec = load_secrets()
+                if not key:
+                    sec.pop("elevenlabs_key", None)
+                    save_secrets(sec)
+                    return self._json({"ok": True, "hint": ""})
+                if not re.fullmatch(r"[A-Za-z0-9_\-]{16,200}", key):
+                    return self._error(400, "That doesn't look like an ElevenLabs API key.")
+                try:
+                    VOICES.eleven_voices(key)  # check it works before saving
+                except VOICES.VoiceError as e:
+                    return self._error(400, f"ElevenLabs refused the key ({e})")
+                sec["elevenlabs_key"] = key
+                save_secrets(sec)
+                return self._json({"ok": True, "hint": "…" + key[-4:]})
+            if path == "/api/voices/sample":
+                opts = voice_opts(body)
+                text = (body.get("text") or "Hello! This is how I sound in your story.")[:300]
+                audio, meta, _ = VOICES.synth_cached(body.get("provider"), body.get("voice"), text, opts, VOICE_CACHE, PIPER_DIR,
+                                                     None, float(body.get("speed") or 1))
+                return self._send(200, audio, meta["mime"])
+            if path == "/api/voices/cast":
+                story = body.get("story") or {}
+                prov = body.get("provider")
+                voices = VOICES.list_voices(prov, voice_opts({}), PIPER_DIR)
+                return self._json({"casting": VOICES.cast_voices(story, voices, body.get("voices")), "voices": voices,
+                                   "characters": {k: {"name": c.get("name") or k, "gender": c.get("gender"), "age": c.get("age")} for k, c in (story.get("characters") or {}).items()}})
+            if mode == "story":
+                page_cfg, vinfo = apply_voices(cfg, body)
+            else:
+                page_cfg, vinfo = cfg, None
             if path == "/api/render":
-                html = render(mode, cfg)
-                return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
+                html = render(mode, page_cfg)
+                extra = {"X-Voice-Info": json.dumps(vinfo)} if vinfo else None
+                return self._send(200, html.encode("utf-8"), "text/html; charset=utf-8", extra)
             if path == "/api/generate":
-                html = render(mode, cfg)
+                html = render(mode, page_cfg)
                 info = summarize(mode, cfg)
                 LIBRARY.mkdir(exist_ok=True)
                 ident = f"{slugify(info['title'])}-{time.strftime('%Y%m%d-%H%M%S')}"
@@ -173,8 +277,12 @@ class Handler(BaseHTTPRequestHandler):
                     ident = f"{slugify(info['title'])}-{time.strftime('%Y%m%d-%H%M%S')}-{k}"
                 (LIBRARY / f"{ident}.html").write_text(html, encoding="utf-8")
                 meta = {"id": ident, "mode": mode, "created": time.time(), "size": len(html), "cfg": cfg, **info}
+                if vinfo:
+                    meta["voices"] = vinfo
                 (LIBRARY / f"{ident}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
                 return self._json(meta, 201)
+        except VOICES.VoiceError as e:
+            return self._error(400, str(e))
         except (ValueError, TypeError, KeyError) as e:
             return self._error(400, str(e))
         except Exception as e:  # keep the server alive, report the problem

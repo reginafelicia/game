@@ -74,3 +74,13 @@ Pass `--size landscape|hd|vertical|vertical-hd|square|portrait|wide` or `--size 
 - Browsers cannot record speech-synthesis audio. Motion mode's ⏺ export captures the visuals and music only. For a voiced video, screen-record the page.
 - Headless browsers have no voices, so the pages fall back to timed subtitles. This is expected in automated checks.
 - Keep the config markers (`/*__PTA_CONFIG__*/null` and `/*__STORY_CONFIG__*/null`) intact when editing the engines.
+
+## AI voices and video export (story mode)
+
+`scripts/voices.py` bakes real audio clips for every line into the page (`CFG.voiceClips`, keyed `who|text`, with optional word timings). Baked voices play with word-synced captions and are captured by the player's ⏺ Record button (canvas + soundtrack + voices → MP4 in Chrome/Edge, WebM elsewhere). The engines are:
+- `elevenlabs`: ElevenLabs API with timestamps. The key comes from `ELEVENLABS_API_KEY` or the dashboard. A line's `emotion` (whisper, shout, laugh, cry, sigh) becomes an audio tag for v3 models.
+- `piper`: free offline neural voices (`pip install piper-tts`). Models download once from Hugging Face.
+- `system`: macOS `say`, Windows SAPI, or espeak-ng.
+
+Voices are cast automatically by gender and age, or chosen per speaker. Clips are cached on disk. CLI: `build_story.py --story sb.json --voices elevenlabs|piper|system [--voice who=ID] [--model ID]`. Never put an API key into a generated file.
+
