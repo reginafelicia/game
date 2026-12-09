@@ -62,3 +62,11 @@ Force visuals or moods with tags in your text: `[rocket, stars]`, `[joy]`, `[cal
 See `.claude/skills/prompt-to-animation/references/motifs.md` for the full motif list.
 
 > Note: browsers don't let pages record speech-synthesis audio, so the `.webm` export contains the visuals and soundtrack but not the voice.
+
+## What other stories look like
+
+The automatic mode reads any short story and picks the settings, characters, voices and effects itself. Here are three examples (their texts are in `examples/stories/`):
+
+![Three different stories animated](docs/other-stories.png)
+
+It recognizes four kinds of places: a shop, café, bakery, bookstore or restaurant interior; a city street; a home with a desk; and a dreamy "reflection" scene for the closing thought. Characters are the same puppet style with different clothes, hair and voices. For full control (exact scenes, poses, props, polls), click **Turn into editable storyboard** in the dashboard and edit the JSON.

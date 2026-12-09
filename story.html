@@ -329,7 +329,7 @@ function drawStreet(c,t){
   const off=env.scroll?env.scrollX*.3:0;
   c.fillStyle=mix("#6d6a8a","#1b1b33",night);
   for(let i=-1;i<9;i++){const bx=((i*180-off)%1620+1620)%1620-180,bh=140+seeded(i+3)*160;c.fillRect(bx,FLOOR-bh-120,170,bh+120)}
-  if(env.scroll){
+  if(env.scroll||env.plainStreet){
     const o=env.scrollX;
     for(let i=-1;i<7;i++){const k=Math.floor((o)/260)+i,bx=k*260-o,h=200+seeded(k)*170,col=["#7a3b2e","#5c4a3d","#3f4a5a","#6b5440"][Math.abs(k)%4];
       c.fillStyle=mix(col,"#141420",night*.6);c.fillRect(bx,FLOOR-h,250,h);
@@ -934,7 +934,7 @@ function fillNarratorSelect(){const sel=$("narratorVoice");sel.innerHTML="";if(!
 function renderCast(){const box=$("castList");if(!story)return;box.innerHTML=Object.values(chars).map(c=>`<div>● <b style="color:${c.def.color}">${c.def.name}</b> — ${c.voiceObj?c.voiceObj.name:"default voice"}</div>`).join("")||"Narrator only"}
 function loadStory(s){
   VOICE.cancel();story=normalizeStory(s);chars={};for(const[id,d]of Object.entries(story.characters))chars[id]=makeChar(d);
-  env.shopName=story.shopName||"ANTIQUES";env.clockShop=story.clockShop??/ANTIQUE|CLOCK|WATCH/i.test(env.shopName);env.boardLines=story.boardLines;discovered=new Set();answers={};PB.si=0;PB.started=false;PB.playing=false;PB.finished=false;PB.watchT=0;trans=null;FX.cards=[];
+  env.shopName=story.shopName||"ANTIQUES";env.clockShop=story.clockShop??/ANTIQUE|CLOCK|WATCH/i.test(env.shopName);env.boardLines=story.boardLines;env.plainStreet=!!story.plainStreet;discovered=new Set();answers={};PB.si=0;PB.started=false;PB.playing=false;PB.finished=false;PB.watchT=0;trans=null;FX.cards=[];
   $("timeline").innerHTML="";enterScene(0,{jump:true});
   $("startTitle").textContent=story.title;$("startSub").textContent=story.subtitle||"";$("startOv").classList.remove("hidden");$("endOv").classList.add("hidden");
   $("jsonBox").value=JSON.stringify(s,null,1);document.title=story.title;assignCharacterVoices();fillNarratorSelect();renderCast();syncButtons();updateHUD();
@@ -964,8 +964,9 @@ function textToStory(text,title){
     if(/watch/i.test(text)&&order.length===0)look.watch=true;
     characters[id]={name:"The "+cap(name),gender:g,age:age==="young"?"kid":age,look,thoughts:[]};order.push(id);coatI++;return id};
   const mentionsIn=u=>{const found=[];let m;roleRe.lastIndex=0;while((m=roleRe.exec(u))){const name=m[2].toLowerCase(),id=name.replace(/\s+/g,"_");addChar(id,name,ROLES[name],m[1]);found.push({id,i:m.index})}
-    const nameRe=/\b([A-Z][a-z]{2,})\s+(?:said|asked|replied|walked|smiled|laughed|looked|whispered|shouted|answered|nodded|ran|sat|stood|cried|noticed|placed|bought)\b/g;
-    while((m=nameRe.exec(u))){if(NAME_STOP.has(m[1]))continue;const id=m[1].toLowerCase();if(!characters[id]){characters[id]={name:m[1],gender:order.length%2?"f":"m",age:"adult",look:{coat:COATS[coatI%COATS.length],skin:SKINS[coatI%SKINS.length],hair:HAIRS[coatI%HAIRS.length],hairStyle:order.length%2?"long":"short"},thoughts:[]};order.push(id);coatI++}found.push({id,i:m.index})}
+    const nameRe=/\b([A-Z][a-z]{2,})\s+(?:[a-z]+ed|said|ran|sat|stood|wrote|saw|felt|knew|took|made|went|came|began|was|had|is|has|gave|told|thought|found|kept|left|met|heard|held|became|says|asks|walks|looks|smiles|laughs|opens|stares|writes)\b/g;
+    while((m=nameRe.exec(u))){if(NAME_STOP.has(m[1]))continue;const id=m[1].toLowerCase();if(!characters[id]){const after=text.slice(text.indexOf(m[1])+m[1].length).match(/\b(she|her|he|him|his)\b/i);
+      const g=after?(/^(she|her)$/i.test(after[1])?"f":"m"):(order.length%2?"f":"m");characters[id]={name:m[1],gender:g,age:"adult",look:{coat:COATS[coatI%COATS.length],skin:SKINS[coatI%SKINS.length],hair:HAIRS[coatI%HAIRS.length],hairStyle:g==="f"?"long":"short"},thoughts:[]};order.push(id);coatI++}found.push({id,i:m.index})}
     return found.sort((a,b)=>a.i-b.i).map(f=>f.id)};
   // pass 1: analyse each unit
   let lastByG={m:null,f:null},lastChar=null,setting=null,tod="afternoon";
@@ -973,16 +974,18 @@ function textToStory(text,title){
     const low=u.toLowerCase(),quotes=[...u.matchAll(/[“"]([^”"]+)[”"]/g)].map(m=>m[1]);
     const narr=u.replace(/[“"][^”"]+[”"]/g," ").trim();
     let ments=mentionsIn(narr);
+    if(/\b(he|him|his|himself)\b/i.test(narr)&&!lastByG.m&&!ments.length&&!lastByG.f)lastByG.m=addChar("man","man","m");
+    if(/\b(she|her|herself)\b/i.test(narr)&&!lastByG.f&&!ments.length&&!lastByG.m)lastByG.f=addChar("woman","woman","f");
     if(/\b(he|him|his|himself)\b/i.test(narr)&&lastByG.m&&!ments.includes(lastByG.m))ments.push(lastByG.m);
     if(/\b(she|her|herself)\b/i.test(narr)&&lastByG.f&&!ments.includes(lastByG.f))ments.push(lastByG.f);
     const reflective=!ments.length&&!quotes.length&&(/\b(we|you|our|us|your|perhaps|maybe)\b/i.test(u)||ui>units.length*.6);
     let speaker=null;if(quotes.length)speaker=ments[0]||lastChar;
-    if(/\b(shop|store|market|bakery|caf[eé]|boutique|antique)\b/.test(low))setting="shop";
+    if(/(^|[^a-z])(shop|store|market|bakery|café|cafe|coffee shop|restaurant|diner|bar|pub|boutique|antique|bookstore|pharmacy)([^a-z]|$)/.test(low))setting="shop";
     else if(/followed (him|her|them) home|walked home|on (his|her|the) way|street|road|outside/.test(low))setting="street";
     else if(/\b(home|house|desk|room|kitchen|bedroom|apartment|office)\b/.test(low))setting="home";
     if(/followed (him|her|them) home|walked home|way home/.test(low)&&(tod==="afternoon"||tod==="day"))tod="evening";
     if(/\bmorning\b/.test(low))tod="morning";else if(/\bevening|sunset|dusk\b/.test(low))tod="evening";else if(/\bnight|midnight\b/.test(low))tod="night";
-    const all=[...ments,...(speaker?[speaker]:[])];for(const id of all){lastChar=id;if(characters[id].gender==="m")lastByG.m=id;else lastByG.f=id}
+    const all=[...(speaker?[speaker]:[]),...ments].reverse();for(const id of all){lastChar=id;if(characters[id].gender==="m")lastByG.m=id;else lastByG.f=id}
     return{u,low,quotes,narr,ments,speaker,reflective,setting:reflective?"reflection":(setting||"street"),tod};
   });
   // pass 2: who appears in each contiguous setting block
@@ -991,19 +994,22 @@ function textToStory(text,title){
   const main=order[0];const state={};order.forEach(id=>state[id]={hold:null,seated:false});
   const activities=[];let lastQuote="",shopName="SHOP",deskProps=[],hasTime=/\btime\b/i.test(text),propCount={};
   for(const w of text.toLowerCase().match(/[a-z]+/g)||[])if(PROPS_WORDS[w])propCount[PROPS_WORDS[w]]=(propCount[PROPS_WORDS[w]]||0)+1;
+  const hasShop=info.some(x=>x.setting==="shop");
   const keyProp=Object.entries(propCount).sort((a,b)=>b[1]-a[1])[0]?.[0];
-  if(/antique/i.test(text))shopName="ANTIQUES";else if(/book/i.test(text))shopName="BOOKS";else if(/bak/i.test(text))shopName="BAKERY";else if(/caf|coffee/i.test(text))shopName="CAFÉ";
+  if(/antique/i.test(text))shopName="ANTIQUES";else if(/bookstore|book shop|bookshop/i.test(text))shopName="BOOKS";else if(/bak/i.test(text))shopName="BAKERY";else if(/café|cafe|coffee/i.test(text))shopName="CAFÉ";else if(/restaurant|diner/i.test(text))shopName="DINER";else if(/\bbar\b|\bpub\b/i.test(text))shopName="THE BAR";
   const scenes=[];
   info.forEach((x,i)=>{
     const b=blocks[x.block],first=b.idx[0]===i,sc={setting:x.setting,tod:x.tod,cast:{},lines:[],effects:[],events:[],props:[],hotspots:[]};
-    if(first&&x.setting!=="reflection"){sc.card={shop:"The "+(shopName==="ANTIQUES"?"antique shop":shopName.toLowerCase()),home:"Home",street:"The way home"}[x.setting]+"|"+cap(x.tod)}
+    if(first&&x.setting!=="reflection"){sc.card={shop:"The "+(shopName==="ANTIQUES"?"antique shop":shopName.toLowerCase()),home:"Home",street:hasShop?"The way home":"The street"}[x.setting]+"|"+cap(x.tod)}
     // lines
     const re=/[“"]([^”"]+)[”"]/g;let last=0,m;while((m=re.exec(x.u))){const pre=x.u.slice(last,m.index).trim().replace(/^[,;:\s]+/,"");if(/[a-z]/i.test(pre))sc.lines.push({who:"narrator",text:pre});sc.lines.push({who:x.speaker||"narrator",text:m[1].trim()});lastQuote=m[1].trim();last=m.index+m[0].length}
     const rest=x.u.slice(last).trim().replace(/^[,;:\s]+/,"");if(/[a-z]/i.test(rest))sc.lines.push({who:"narrator",text:rest});
     if(x.setting==="reflection"){
       sc.effects.push(/\b(day|days|tomorrow|today|week|ordinary)\b/.test(x.low)?"calendar":/\b(time|clock|second|seconds|minute|hour|hours)\b/.test(x.low)||hasTime?"floatingClocks":"bokeh");if(/\b(lives|life|spend|spending|lose|lost)\b/.test(x.low))sc.effects.push("secondsAway");
       sc.mood="calm";scenes.push(sc);return}
-    const subj=x.ments[0]||x.speaker||main,others=b.cast.filter(id=>id!==subj);
+    const subj=x.ments[0]||x.speaker||main||b.cast[0];
+    if(!subj){sc.mood=x.setting==="shop"?"joy":"neutral";scenes.push(sc);return}
+    const others=b.cast.filter(id=>id!==subj);
     const slots=x.setting==="home"?{a:595,b:880}:x.setting==="shop"?{a:540,b:900}:{a:560,b:840};
     // base cast for the block
     b.cast.forEach((id,k)=>{const isMain=id===(b.cast.includes(main)?main:b.cast[0]);const st=state[id];
@@ -1030,7 +1036,7 @@ function textToStory(text,title){
     const acts=[...new Set((x.u.match(/[A-Za-z-]+/g)||[]).map(activityFor).filter(Boolean).map(a=>a.label))];
     if(acts.length>=2){sc.effects.push("montage","timelapse");acts.forEach(a=>activities.push(a));if(x.setting==="home"){spec.seated=true;state[subj].seated=true}
       sc.poll={question:"Be honest: where does most of your day go?",options:[...acts,"Something else"],responses:{"*":"Noticing where it goes is the first step to taking it back."}}}
-    else if(has(/every (morning|day|night|evening)|days passed|weeks|months|years/))sc.effects.push("timelapse");
+    else if(has(/every (morning|day|night|evening)|(days|weeks|months|years) (passed|went by|later)/))sc.effects.push("timelapse");
     if(has(/\b(stolen|stole|stopped|frozen|froze)\b/)&&sc.props.some(p=>p.type==="clock")){sc.effects.push("freeze");sc.camera={zoom:1.7,x:900,y:400}}
     if(!gaveProp&&has(/\b(gave|given|give|giving|away|wasted|spent)\b/)){spec.pose="open";sc.effects.push("secondsAway")}
     if(x.quotes.length&&x.speaker&&sc.cast[x.speaker]){const sx=sc.cast[x.speaker].x??sc.cast[x.speaker].to??640;sc.camera=sc.camera||{zoom:1.12,x:sx+(sc.cast[x.speaker].face||1)*60,y:360}}
@@ -1041,7 +1047,7 @@ function textToStory(text,title){
     scenes.push(sc);
   });
   const t=title||(keyProp?`The ${cap(keyProp)}`:"A Short Story");
-  return{title:t,subtitle:"An interactive story",main,shopName,characters,scenes,
+  return{title:t,subtitle:"An interactive story",main,shopName,plainStreet:!hasShop,characters,scenes,
     ending:{title:t,question:hasTime?"What’s one thing you’ll stop giving your time to?":"What will you take away from this story?",chips:hasTime?["Mindless scrolling","Pointless meetings","Overthinking","Saying yes to everything"]:[]}};
 }
 
